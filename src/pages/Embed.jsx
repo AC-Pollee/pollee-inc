@@ -23,11 +23,11 @@ export default function Embed() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
       {/* Top bar */}
-      <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-slate-100">
+      <header className="sticky top-0 z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <img
-              src="https://media.base44.com/images/public/69415ee66a530550d1e35558/2b39b1f81_generated_image.png"
+              src="/logo-blue.png"
               alt="Pollee"
               className="h-8 w-auto rounded-full"
             />

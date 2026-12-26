@@ -249,11 +249,7 @@ export default function Home() {
           rel="noopener noreferrer"
           className="inline-flex items-center hover:opacity-80 transition-opacity"
           >
-          <img
-          src="https://media.base44.com/images/public/69415ee66a530550d1e35558/5ff2514cb_by_nc_nd.svg"
-          alt="Creative Commons BY-NC-ND 4.0"
-          className="h-10 w-auto"
-          />
+          <span className="rounded border border-slate-400 px-2 py-1 text-xs font-semibold text-slate-700">CC BY-NC-ND 4.0</span>
           </a>
           </div>
           </div>

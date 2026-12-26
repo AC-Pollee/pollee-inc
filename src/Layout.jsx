@@ -132,12 +132,12 @@ export default function Layout({ children, currentPageName }) {
             <div className="flex items-center gap-4">
               <Link to={createPageUrl('Home')} className="flex items-center -my-2">
                 <img
-                  src="https://media.base44.com/images/public/69415ee66a530550d1e35558/2b39b1f81_generated_image.png"
+                  src="/logo-black.png"
                   alt="Pollee Inc"
-                  className="h-16 w-auto rounded-full dark:hidden"
+                  className="h-16 w-auto dark:hidden"
                 />
                 <img
-                  src="https://media.base44.com/images/public/69415ee66a530550d1e35558/075594b80_generated_image.png"
+                  src="/logo-blue.png"
                   alt="Pollee Inc"
                   className="h-16 w-auto rounded-full hidden dark:block"
                 />
