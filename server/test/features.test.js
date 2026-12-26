@@ -135,6 +135,14 @@ test('strikes step up, notify, and lift exactly when revoked', async () => {
   assert.equal((await me(m)).commenting_restricted, true);
   assert.equal((await info.act('issue-strike', { target_type: 'comment', target_id: c.id, reason: 'again' })).status, 409);
   assert.equal((await m.act('post-comment', { poll_id: poll.id, content: 'hi' })).status, 403);
+  // Suspended from conversations, but not from voting.
+  const mine = (await m.find('Comment', { created_by_id: m.id }))[0];
+  assert.equal((await m.patch(`/records/Comment/${mine.id}`, { content: 'edited' })).status, 403);
+  assert.equal((await m.act('start-conversation', { target_user_id: info.id })).status, 403);
+  const { conversation } = (await info.act('start-conversation', { target_user_id: m.id })).data;
+  assert.equal((await m.act('send-message', { conversation_id: conversation.id, content: 'hi' })).status, 403);
+  assert.equal((await m.act('listMessages', { conversation_id: conversation.id })).status, 200);
+  assert.equal((await m.post('/records/IncidentReport', { target_levels: ['board'], description: 'I appeal' })).status, 200);
   assert.equal((await m.post('/votes', { poll_id: poll.id, poll_item_id: '1' })).status, 200);
   for (let i = 0; i < 2; i++) await info.act('issue-strike', { target_type: 'member', target_id: m.id, reason: `More ${i}` });
   let state = await me(m);
@@ -143,6 +151,7 @@ test('strikes step up, notify, and lift exactly when revoked', async () => {
   await admin.act('revoke-strike', { target_user_id: m.id, strike_date: state.strikes[2].date });
   state = await me(m);
   assert.deepEqual([state.permanently_banned, state.strikes.length], [false, 2]);
+  assert.equal((await m.post('/votes', { poll_id: poll.id, poll_item_id: '2' })).status, 200);
   assert.ok(new Date(state.suspension_end_date) > new Date());
   for (const s of state.strikes) await admin.act('revoke-strike', { target_user_id: m.id, strike_date: s.date });
   assert.equal((await m.act('post-comment', { poll_id: poll.id, content: 'back' })).status, 200);

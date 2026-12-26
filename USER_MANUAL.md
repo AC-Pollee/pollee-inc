@@ -429,7 +429,7 @@ Your reputation score maps to a badge shown on your profile and next to your com
 
 ### Suspended Users
 
-If you receive strikes that suspend your account, a red notice appears on discussion boards explaining the suspension and showing the most recent strike reason. Suspended users cannot post comments or vote until the suspension is lifted.
+If you receive strikes that suspend your account, a red notice appears on discussion boards explaining the suspension and showing the most recent strike reason. Suspended members cannot take part in conversations, meaning discussion comments and direct messages, until the suspension is lifted. They can still vote, read discussions and messages, and appeal from the Report page.
 
 ---
 

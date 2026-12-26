@@ -331,7 +331,7 @@
     "issuedBy": "Émis par :",
     "relatedToComment": "Lié au commentaire :",
     "strikesWarning": "Vous avez reçu 3 avertissements ou plus. Vos privilèges de commentaire peuvent être restreints.",
-    "commentingRestricted": "Commentaires restreints : Votre capacité à commenter les sondages a été limitée en raison de violations de conduite.",
+    "commentingRestricted": "Conversations suspendues : vous ne pouvez ni commenter ni envoyer de messages en raison de violations de conduite. Vous pouvez toujours voter.",
     "adminAccount": "Compte administrateur",
     "adminAccountDesc": "Vous avez un accès administrateur pour gérer les sondages et vérifier les votes",
     "welcomeToPollee": "Bienvenue sur Pollee",

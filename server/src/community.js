@@ -5,7 +5,7 @@ import { fail } from './errors.js';
 import { checkAttachment } from './files.js';
 import { notify } from './mail.js';
 import { flatten } from './records.js';
-import { addReputation, canContact, displayName, isAdmin, isModerator, withRoles } from './users.js';
+import { addReputation, canContact, displayName, isAdmin, isModerator, mayComment, withRoles } from './users.js';
 
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const memberById = async (id) => (UUID.test(id || '') && await withRoles(await one('select * from users where id = $1 and confirmed_at is not null', [id])))
@@ -13,6 +13,7 @@ const memberById = async (id) => (UUID.test(id || '') && await withRoles(await o
 const insert = async (db, entity, by, data) =>
   (await db.query('insert into records (entity, created_by, data) values ($1, $2, $3) returning *', [entity, by, data])).rows[0];
 
+const needVoice = (user) => { if (!mayComment(user)) fail(403, 'Your part in conversations is currently suspended'); };
 const needContact = (a, b) => { if (!canContact(a, b)) fail(403, 'You cannot message this member'); };
 
 async function conversationBetween(db, a, b, { subject = '', pollId = null } = {}) {
@@ -46,6 +47,7 @@ async function myConversation(user, id) {
 
 export async function startConversation(user, { target_user_id: targetId, subject }) {
   if (!user.confirmed_at) fail(403, 'Confirm your membership first');
+  needVoice(user);
   if (targetId === user.id) fail(400, 'Choose another member');
   const target = await memberById(targetId);
   needContact(user, target);
@@ -61,6 +63,7 @@ export async function listMessages(user, { conversation_id: id }) {
 }
 
 export async function sendMessage(user, { conversation_id: id, content, attachment }) {
+  needVoice(user);
   const conversation = await myConversation(user, id);
   if (conversation.data.status === 'closed') fail(400, 'This conversation is closed');
   const text = String(content || '').trim();
@@ -75,6 +78,7 @@ export async function sendMessage(user, { conversation_id: id, content, attachme
 // ---- Sharing a comment. The person who wrote it decides.
 export async function shareComment(user, { target_user_id: targetId, comment_id: commentId, note }) {
   if (!config.commentSharing) fail(403, 'Comment sharing is currently suspended');
+  needVoice(user);
   if (targetId === user.id) fail(400, 'Choose another member');
   const comment = UUID.test(commentId || '') && await one(`select * from records where entity = 'Comment' and id = $1 and data->>'moderation_status' = 'approved'`, [commentId]);
   if (!comment) fail(404, 'Comment not found');
@@ -166,11 +170,11 @@ export async function issueStrike(user, { target_type: type, target_id: id, reas
     await db.query('update users set standing = standing || $2 where id = $1', [member.id, consequences([...before, strike])]);
     const score = await addReputation(db, member.id, -3, 'flagged_content');
     return { target_type: type, strike_issued: true, strike_count: count, reputation_score: score, member,
-      consequence: count === 1 ? 'No commenting for 24 hours' : count === 2 ? 'No commenting for 7 days' : 'No commenting. Voting is not affected' };
+      consequence: count === 1 ? 'No comments or messages for 24 hours' : count === 2 ? 'No comments or messages for 7 days' : 'No comments or messages' };
   });
   const { member, ...answer } = result;
   if (member) notify(member.email, `Pollee: strike ${Math.min(answer.strike_count, 3)} of 3`,
-    `Hi ${displayName(member)},\n\nA moderator has recorded a conduct strike on your account.\n\nReason: ${why}\nEffect: ${answer.consequence}.\nReputation: down 3, now ${answer.reputation_score}.\n\nIf you think this is wrong, you can appeal from the Report page: ${config.appUrl}/IncidentReport`);
+    `Hi ${displayName(member)},\n\nA moderator has recorded a conduct strike on your account.\n\nReason: ${why}\nEffect: ${answer.consequence}. You can still vote.\nReputation: down 3, now ${answer.reputation_score}.\n\nIf you think this is wrong, you can appeal from the Report page: ${config.appUrl}/IncidentReport`);
   return { ok: true, ...answer };
 }
 

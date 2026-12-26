@@ -6,7 +6,7 @@ import { one, query, transaction } from './db.js';
 import { fail } from './errors.js';
 import { checkAttachment, isFilePath } from './files.js';
 import { notify } from './mail.js';
-import { addReputation, displayName, isAdmin, isModerator } from './users.js';
+import { addReputation, displayName, isAdmin, isModerator, mayComment } from './users.js';
 
 const ALWAYS = 'true';
 const NEVER = 'false';
@@ -127,7 +127,10 @@ const rules = {
     read: modOr((u, p) => `(data->>'moderation_status' = 'approved' or ${own(u, p)})`),
     create: () => fail(400, 'Comments are posted through the discussion form'),
     write: modOr(own),
-    update: (u, row, d) => pick(d, isModerator(u) ? ['content', 'moderation_status', 'moderated_by', 'moderation_reason'] : ['content']),
+    update(u, row, d) {
+      if (row.created_by === u.id && !mayComment(u)) fail(403, 'Your part in conversations is currently suspended');
+      return pick(d, isModerator(u) ? ['content', 'moderation_status', 'moderated_by', 'moderation_reason'] : ['content']);
+    },
     show(u, r) { // a commenter's email is only for them and the moderators
       if (isModerator(u) || r.created_by_id === u?.id) return r;
       const { user_email, moderated_by, ...rest } = r;

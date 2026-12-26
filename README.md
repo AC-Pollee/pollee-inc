@@ -84,8 +84,8 @@ Each is off until its settings are filled in. The app hides what is not set up.
 
 ### Conduct rules in the code
 
-First strike: no commenting for 24 hours. Second: 7 days. Third: no commenting. Strikes never stop a member voting.
-Revoking a strike removes its effect. USER_MANUAL.md says suspended members cannot vote, so one of the two needs changing.
+First strike: no comments or messages for 24 hours. Second: 7 days. Third: no comments or messages. A suspended member can
+still vote, read, and appeal from the Report page. Revoking a strike removes its effect.
 
 Members under 18 and adults cannot find or message each other. Moderators can message anyone.
 

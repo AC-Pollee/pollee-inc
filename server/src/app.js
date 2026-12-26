@@ -155,7 +155,7 @@ const actions = {
     if (!content || content.length > 10000) fail(400, 'Write a comment first');
     const age = users.ageOf(user);
     if (!user.confirmed_at || age === null || age < 12) fail(403, 'Confirm your membership to join the discussion');
-    if (!users.mayComment(user)) fail(403, 'Your commenting is currently suspended');
+    if (!users.mayComment(user)) fail(403, 'Your part in conversations is currently suspended');
     const [poll] = await records.find(user, 'Poll', { filter: { id: data.poll_id } });
     if (!poll) fail(404, 'Poll not found');
     if (poll.discussion_status === 'archived') fail(400, 'This discussion is archived');

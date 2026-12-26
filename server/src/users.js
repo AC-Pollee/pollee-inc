@@ -32,6 +32,7 @@ export function canContact(a, b) {
   return x !== null && y !== null && (x < 18) === (y < 18);
 }
 
+// A suspension covers discussions and messages. It never touches voting (see canVote).
 export const mayComment = ({ standing: s }) => !s.permanently_banned && !(s.suspension_end_date && new Date(s.suspension_end_date) > new Date());
 
 export const canVote = (row) => !!row?.confirmed_at && ageOf(row) >= 18;
