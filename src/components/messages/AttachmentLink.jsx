@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { pollee } from '@/api/client';
 import { FileIcon, Download, Loader2 } from 'lucide-react';
 
 function fmtSize(bytes) {
@@ -16,10 +15,8 @@ export default function AttachmentLink({ attachment, mine }) {
     if (!attachment?.file_uri) return;
     setLoading(true);
     try {
-      const res = await pollee.integrations.Core.CreateFileSignedUrl({ file_uri: attachment.file_uri });
-      if (!res?.signed_url) return;
       // Fetch as a blob and trigger a real download (browsers otherwise open/play inline)
-      const resp = await fetch(res.signed_url);
+      const resp = await fetch(attachment.file_uri);
       if (!resp.ok) throw new Error('Download failed');
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);

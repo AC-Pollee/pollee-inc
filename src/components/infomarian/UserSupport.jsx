@@ -20,8 +20,7 @@ export default function UserSupport({ infomarian }) {
       await pollee.functions.invoke('send-notification-email', {
         recipients: [recipient],
         subject: `Support from ${infomarian.full_name}`,
-        message: content,
-        context_label: `Support message from ${infomarian.full_name}`
+        message: content
       });
       return { success: true };
     },
@@ -29,7 +28,8 @@ export default function UserSupport({ infomarian }) {
       setMessage('');
       setUserEmail('');
       alert('Support message sent successfully');
-    }
+    },
+    onError: (error) => alert(error.message)
   });
 
   const handleSendMessage = () => {

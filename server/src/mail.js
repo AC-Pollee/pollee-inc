@@ -13,3 +13,9 @@ export async function sendMail({ to, subject, text }) {
   if (outbox.length > 100) outbox.shift();
   if (process.env.NODE_ENV !== 'test') console.log(`\n--- test email to ${to}: ${subject}\n${text}\n---\n`);
 }
+
+// For notices that must never undo or delay the action they report on.
+export const notify = (to, subject, text) => sendMail({ to, subject, text }).then(() => true, (error) => {
+  console.error('Email not sent:', error.message);
+  return false;
+});

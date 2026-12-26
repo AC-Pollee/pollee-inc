@@ -104,19 +104,6 @@ export default function FranchiseAdmin() {
     mutationFn: (data) => pollee.entities.Infomarian.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['infomarians']);
-      // Send an automatic alert email to the newly selected Infomarian
-      const franchise = franchises.find(f => f.id === infomarianData.franchise_id);
-      const franchiseName = franchise?.franchise_name || infomarianData.franchise_id;
-      pollee.integrations.Core.SendEmail({
-        to: infomarianData.user_email,
-        subject: 'You have been selected as an Infomarian',
-        html: `<p>Dear ${infomarianData.full_name},</p>
-          <p>You have been selected as an <strong>Infomarian</strong> for <strong>${franchiseName}</strong>.</p>
-          <p>Your Infomarian ID is <strong>${infomarianData.infomarian_id}</strong>.</p>
-          <p>You can now access the Infomarian Dashboard to begin your moderation duties.</p>
-          <p>Thank you for serving your constituency.</p>
-          <p>— Pollee Inc</p>`
-      }).catch(() => {});
       setInfomarianData({
         user_email: '',
         full_name: '',
@@ -330,7 +317,7 @@ export default function FranchiseAdmin() {
     }
     setUploadingBio(true);
     try {
-      const { file_url } = await pollee.integrations.Core.UploadPublicFile({ file });
+      const file_url = await pollee.files.uploadPublic(file);
       setInfomarianData({ ...infomarianData, bio_pdf_url: file_url });
     } catch (err) {
       alert('Failed to upload PDF. Please try again.');

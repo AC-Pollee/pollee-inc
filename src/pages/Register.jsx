@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useSettings } from "@/hooks/useSettings";
 import { pollee } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Register() {
   const { t, i18n } = useTranslation();
+  const settings = useSettings();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -139,6 +141,22 @@ export default function Register() {
       }
     >
       <LanguagePrompt />
+
+      {settings.google && (
+        <>
+          <Button variant="outline" className="w-full h-12 text-sm font-medium mb-6" onClick={() => pollee.auth.continueWithGoogle(safeReturnTo())}>
+            {t("common.continueWithGoogle")}
+          </Button>
+          <div className="relative mb-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-3 text-muted-foreground">{t("common.or")}</span>
+            </div>
+          </div>
+        </>
+      )}
 
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">

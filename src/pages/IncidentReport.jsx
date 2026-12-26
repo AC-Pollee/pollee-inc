@@ -95,44 +95,7 @@ export default function IncidentReport() {
 
   const submitReport = useMutation({
     mutationFn: async () => {
-      const forwardedTo = [];
-
-      if (targetLevels.includes('board')) forwardedTo.push(BOARD_EMAIL);
-      if (targetLevels.includes('infomarian')) {
-        infomarians.forEach(i => { if (i.user_email) forwardedTo.push(i.user_email); });
-      }
-      if (targetLevels.includes('constituency')) {
-        const franchise = franchises.find(f => f.id === currentUser.franchise_id) || myFranchise;
-        if (franchise?.owner_email) forwardedTo.push(franchise.owner_email);
-      }
-
-      const record = await pollee.entities.IncidentReport.create({
-        reporter_email: currentUser.email,
-        reporter_name: currentUser.full_name || currentUser.email,
-        target_levels: targetLevels,
-        target_user_email: '',
-        description,
-        priority,
-        status: 'open',
-        forwarded_to: forwardedTo,
-      });
-
-      // Forward via email — the backend validates recipients against registered
-      // app users so user-supplied input can never direct emails to arbitrary
-      // external addresses.
-      const subject = `[Pollee Incident Report] ${PRIORITY_META[priority].label} priority — ${LEVEL_META[targetLevels[0]]?.label || 'General'}`;
-      try {
-        await pollee.functions.invoke('send-notification-email', {
-          recipients: forwardedTo,
-          subject,
-          message: description,
-          context_label: `Incident report — Priority: ${PRIORITY_META[priority].label}, Forwarded to: ${targetLevels.map(l => LEVEL_META[l].label).join(', ')}`
-        });
-      } catch (err) {
-        // email send is best-effort; the report record is already saved
-      }
-
-      return record;
+      return pollee.entities.IncidentReport.create({ target_levels: targetLevels, description, priority });
     },
     onSuccess: () => {
       toast({ title: 'Report submitted', description: 'Your incident report has been forwarded.' });

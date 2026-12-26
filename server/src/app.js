@@ -2,10 +2,15 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { secureHeaders } from 'hono/secure-headers';
+import { conflictScan, translate } from './ai.js';
 import * as auth from './auth.js';
+import { budgetCycle, pollBudget } from './budgets.js';
+import * as community from './community.js';
 import { config, isProduction } from './config.js';
 import { one, query, transaction } from './db.js';
 import { HttpError, fail } from './errors.js';
+import * as files from './files.js';
+import * as google from './google.js';
 import * as records from './records.js';
 import * as users from './users.js';
 import * as votes from './votes.js';
@@ -14,14 +19,16 @@ const COOKIE = 'pollee_session';
 export const app = new Hono();
 
 app.use(secureHeaders({ xFrameOptions: false })); // /embed is meant to be framed by other sites
-app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024 }));
+app.use('/api/*', (c, next) => bodyLimit({ maxSize: c.req.path === '/api/files' ? files.MAX_UPLOAD : 1024 * 1024 })(c, next));
 app.use('/api/*', async (c, next) => {
   c.header('Cache-Control', 'no-store');
   if (c.req.method !== 'GET') {
     // The session is a cookie, so refuse changes sent from any other website.
     const origin = c.req.header('origin');
     if (origin && origin !== config.appUrl && new URL(origin).host !== c.req.header('host')) fail(403, 'Request refused');
-    if (!c.req.header('content-type')?.startsWith('application/json')) fail(415, 'Send JSON');
+    // Both forms make a browser ask permission first, which other sites do not get.
+    const allowed = c.req.path === '/api/files' ? c.req.header('x-pollee-upload') : c.req.header('content-type')?.startsWith('application/json');
+    if (!allowed) fail(415, 'Request not accepted');
   }
   c.set('user', await users.withRoles(await auth.sessionUser(getCookie(c, COOKIE))));
   await next();
@@ -58,8 +65,42 @@ app.post('/api/auth/logout', async (c) => {
 });
 app.post('/api/auth/forgot', async (c) => { await auth.requestReset((await body(c)).email); return c.json({ ok: true }); });
 app.post('/api/auth/reset', async (c) => { await auth.resetPassword(await body(c)); return c.json({ ok: true }); });
+app.get('/api/auth/google', (c) => {
+  const { url, attempt } = google.begin(c.req.query('returnTo'));
+  setCookie(c, 'pollee_google', JSON.stringify(attempt), { httpOnly: true, sameSite: 'Lax', secure: isProduction, path: '/api/auth/google', maxAge: 600 });
+  return c.redirect(url);
+});
+app.get('/api/auth/google/callback', async (c) => {
+  try {
+    const attempt = JSON.parse(getCookie(c, 'pollee_google') || 'null');
+    deleteCookie(c, 'pollee_google', { path: '/api/auth/google' });
+    signIn(c, await google.finish(attempt, c.req.query()));
+    return c.redirect(google.safePath(attempt.returnTo));
+  } catch (error) {
+    if (!(error instanceof HttpError)) console.error(error);
+    return c.redirect('/login?error=google');
+  }
+});
+app.get('/api/config', (c) => c.json({ google: !!config.google, comment_sharing: config.commentSharing, ai: !!config.ai }));
 app.get('/api/me', (c) => c.json(users.toSelf(member(c))));
 app.patch('/api/me', async (c) => c.json(users.toSelf(await users.updateSelf(member(c), await body(c)))));
+
+// Files
+app.post('/api/files', async (c) => c.json({ file_uri: await files.upload(member(c), {
+  bytes: Buffer.from(await c.req.arrayBuffer()), name: c.req.query('name'), claimed: c.req.header('content-type'), isPublic: c.req.query('public') === '1' }) }));
+app.get('/api/files/:id', async (c) => {
+  const file = await files.open(c.get('user'), c.req.param('id'));
+  c.header('Content-Type', file.content_type);
+  c.header('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+  c.header('Cache-Control', file.is_public ? 'public, max-age=86400' : 'private, no-store');
+  c.header('Accept-Ranges', 'bytes'); // lets audio and video skip ahead
+  const range = /^bytes=(\d+)-(\d*)$/.exec(c.req.header('range') || '');
+  if (!range) return c.body(file.bytes);
+  const [start, end] = [Number(range[1]), Math.min(range[2] ? Number(range[2]) : file.size - 1, file.size - 1)];
+  if (start > end) { c.header('Content-Range', `bytes */${file.size}`); return c.body(null, 416); }
+  c.header('Content-Range', `bytes ${start}-${end}/${file.size}`);
+  return c.body(file.bytes.subarray(start, end + 1), 206);
+});
 
 // Votes
 app.post('/api/votes', async (c) => c.json(await votes.castVote(member(c), await body(c))));
@@ -78,6 +119,18 @@ app.patch('/api/members/:id', async (c) => c.json((await users.updateMember(memb
 
 // Actions
 const actions = {
+  'start-conversation': community.startConversation,
+  listMessages: community.listMessages,
+  'send-message': community.sendMessage,
+  'share-to-member': community.shareComment,
+  'respond-share-request': community.answerShare,
+  'issue-strike': community.issueStrike,
+  'revoke-strike': community.revokeStrike,
+  'send-notification-email': community.emailMember,
+  'manage-poll-budget': pollBudget,
+  'budget-cycle': budgetCycle,
+  'conflict-of-interest-scan': conflictScan,
+  translate,
   async 'member-confirmation'(user, { action, code }) {
     if (action === 'send') {
       if (!user.confirmed_at) await auth.sendCode(user, 'confirm');
@@ -102,10 +155,7 @@ const actions = {
     if (!content || content.length > 10000) fail(400, 'Write a comment first');
     const age = users.ageOf(user);
     if (!user.confirmed_at || age === null || age < 12) fail(403, 'Confirm your membership to join the discussion');
-    const { standing } = user;
-    if (standing.permanently_banned || standing.commenting_restricted || new Date(standing.suspension_end_date || 0) > new Date()) {
-      fail(403, 'Your commenting is currently restricted');
-    }
+    if (!users.mayComment(user)) fail(403, 'Your commenting is currently suspended');
     const [poll] = await records.find(user, 'Poll', { filter: { id: data.poll_id } });
     if (!poll) fail(404, 'Poll not found');
     if (poll.discussion_status === 'archived') fail(400, 'This discussion is archived');
@@ -141,7 +191,7 @@ const actions = {
 app.post('/api/actions/:name', async (c) => {
   const user = member(c);
   const name = c.req.param('name');
-  if (!Object.hasOwn(actions, name)) fail(501, 'This feature has not moved to the new system yet');
+  if (!Object.hasOwn(actions, name)) fail(404, 'Unknown action');
   return c.json(await actions[name](user, await body(c)));
 });
 

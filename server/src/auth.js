@@ -120,7 +120,7 @@ export async function login({ email, password }) {
   return createSession(user.id);
 }
 
-async function createSession(userId) {
+export async function createSession(userId) {
   const token = newToken();
   await query('delete from sessions where expires_at < now()');
   await query(`insert into sessions values ($1, $2, now() + make_interval(days => $3))`, [sha256(token), userId, SESSION_DAYS]);

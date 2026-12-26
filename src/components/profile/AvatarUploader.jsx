@@ -34,7 +34,7 @@ export default function AvatarUploader({ user }) {
 
     setUploading(true);
     try {
-      const { file_url } = await pollee.integrations.Core.UploadPublicFile({ file });
+      const file_url = await pollee.files.uploadPublic(file);
       await pollee.auth.updateMe({ avatar_url: file_url });
       queryClient.invalidateQueries(['currentUser']);
     } catch (err) {

@@ -24,23 +24,13 @@ export default function MessageThread({ conversation, currentUser, t }) {
       if (res.data?.error) throw new Error(res.data.error);
       return res.data?.messages || [];
     },
-    enabled: !!conversation?.id
+    enabled: !!conversation?.id,
+    refetchInterval: 5000
   });
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [conversation?.id]);
-
-  useEffect(() => {
-    if (!conversation?.id) return;
-    const unsub = pollee.entities.Message.subscribe((event) => {
-      if (event.data?.conversation_id === conversation.id) {
-        queryClient.invalidateQueries(['messages', conversation.id]);
-        queryClient.invalidateQueries(['conversations']);
-      }
-    });
-    return unsub;
-  }, [conversation?.id, queryClient]);
 
   const send = useMutation({
     mutationFn: async ({ content, attachment }) => {
@@ -98,13 +88,16 @@ export default function MessageThread({ conversation, currentUser, t }) {
     if (pendingFile) {
       setUploading(true);
       try {
-        const res = await pollee.integrations.Core.UploadPrivateFile({ file: pendingFile });
+        const file_uri = await pollee.files.uploadPrivate(pendingFile);
         attachment = {
           name: pendingFile.name,
-          file_uri: res.file_uri,
+          file_uri,
           content_type: pendingFile.type || '',
           size: pendingFile.size
         };
+      } catch (error) {
+        toast({ title: t('messages.sendFailed', { defaultValue: 'Failed to send message' }), description: error.message, variant: 'destructive' });
+        return;
       } finally {
         setUploading(false);
       }
@@ -137,7 +130,7 @@ export default function MessageThread({ conversation, currentUser, t }) {
           </div>
         )}
         <div className="flex gap-2">
-          <input ref={fileInputRef} type="file" accept="application/pdf,.pdf,audio/mpeg,.mp3,audio/wav,.wav" className="hidden" onChange={onFileChange} />
+          <input ref={fileInputRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/wav,.mp3,.wav" className="hidden" onChange={onFileChange} />
           <Button
             type="button"
             variant="outline"

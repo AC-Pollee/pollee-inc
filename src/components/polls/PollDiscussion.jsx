@@ -18,12 +18,14 @@ import EvidenceDisplay from './EvidenceDisplay';
 import EvidenceManager from './EvidenceManager';
 import MemberForwardContent from './MemberForwardContent';
 import ShareButtons from './ShareButtons';
+import { useSettings } from '@/hooks/useSettings';
 import ShareToMemberDialog from './ShareToMemberDialog';
 import { useToast } from "@/components/ui/use-toast";
 
 import { useTranslation } from 'react-i18next';
 
 export default function PollDiscussion({ pollId, currentUser, userAge, isClosed = false, poll }) {
+  const settings = useSettings();
   const { t } = useTranslation();
   const [newComment, setNewComment] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -221,7 +223,7 @@ export default function PollDiscussion({ pollId, currentUser, userAge, isClosed 
 
   const renderComment = (comment, depth = 0) => {
     const replies = getReplies(comment.id);
-    const isOwnComment = comment.user_email === currentUser?.email;
+    const isOwnComment = comment.created_by_id === currentUser?.id;
     const canModerate = isInfomarianOrAdmin;
 
     return (
@@ -407,7 +409,7 @@ export default function PollDiscussion({ pollId, currentUser, userAge, isClosed 
                     {t('pollDiscussion.reply')}
                   </Button>
                 )}
-                {currentUser && !isArchived && (
+                {settings.comment_sharing && currentUser && !isArchived && (
                   <Button
                     variant="ghost"
                     size="sm"

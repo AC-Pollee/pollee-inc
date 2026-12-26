@@ -19,14 +19,7 @@ function EvidenceCard({ evidence, canRemove, onRemove }) {
   const { t } = useTranslation();
   const Icon = TYPE_ICONS[evidence.content_type] || FileText;
 
-  const { data: signedUrl } = useQuery({
-    queryKey: ['signed-url', evidence.file_uri],
-    queryFn: async () => {
-      const res = await pollee.integrations.Core.CreateFileSignedUrl({ file_uri: evidence.file_uri });
-      return res.signed_url;
-    },
-    enabled: !!evidence.file_uri && ['image', 'video', 'audio', 'pdf'].includes(evidence.content_type),
-  });
+  const signedUrl = evidence.file_uri;
 
   return (
     <div className="p-3 bg-white rounded-lg border border-indigo-200 shadow-sm">

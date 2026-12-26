@@ -16,6 +16,15 @@ async function request(method, path, data) {
   error.response = { status: response.status, data: result };
   throw error;
 }
+async function upload(file, isPublic) {
+  const response = await fetch(`${server}/api/files?${new URLSearchParams({ name: file.name, public: isPublic ? '1' : '0' })}`, {
+    method: 'POST', credentials: 'same-origin', body: file,
+    headers: { 'X-Pollee-Upload': '1', 'Content-Type': file.type || 'application/octet-stream' },
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'The file could not be uploaded.');
+  return result.file_uri;
+}
 const get = (path) => request('GET', path);
 const post = (path, data) => request('POST', path, data);
 const patch = (path, data) => request('PATCH', path, data);
@@ -32,12 +41,10 @@ const records = (entity) => {
     update: (id, data) => patch(one(id), data),
     bulkUpdate: (items) => Promise.all(items.map(({ id, ...data }) => patch(one(id), data))),
     delete: (id) => request('DELETE', one(id)),
-    subscribe: () => () => {}, // live updates arrive when messaging moves across
   };
 };
 
 const goTo = (path) => window.location.assign(path);
-const notMoved = async () => { throw new Error('This feature has not moved to the new system yet.'); };
 
 export const pollee = {
   auth: {
@@ -50,6 +57,7 @@ export const pollee = {
     resetPasswordRequest: (email) => post('/auth/forgot', { email }),
     resetPassword: (data) => post('/auth/reset', data),
     logout: async () => { await post('/auth/logout').catch(() => {}); goTo('/login'); },
+    continueWithGoogle: (returnTo) => goTo(`/api/auth/google?${new URLSearchParams({ returnTo })}`),
     redirectToLogin: () => goTo(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`),
   },
   votes: {
@@ -66,6 +74,11 @@ export const pollee = {
       : records(name)),
   }),
   functions: { invoke: async (name, data) => ({ data: await post(`/actions/${name}`, data) }) },
-  // Uploads, translation and outgoing notices: stage 2.
-  integrations: { Core: new Proxy({}, { get: () => notMoved }) },
+  // Files open at their own path for whoever is allowed to see them.
+  files: {
+    uploadPublic: (file) => upload(file, true),
+    uploadPrivate: (file) => upload(file, false),
+  },
+  translate: (type, id, lang) => post('/actions/translate', { type, id, lang }),
+  config: () => get('/config'),
 };

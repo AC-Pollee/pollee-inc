@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/use-toast';
 import { Search, Loader2, MessageSquare } from 'lucide-react';
 
 export default function NewConversationDialog({ open, onOpenChange, onCreated, t }) {
@@ -27,6 +28,7 @@ export default function NewConversationDialog({ open, onOpenChange, onCreated, t
       target_user_id: selected.id,
       subject: subject.trim() || undefined
     }),
+    onError: (error) => toast({ title: error.message, variant: 'destructive' }),
     onSuccess: (res) => {
       const conv = res.data?.conversation;
       if (conv) onCreated(conv);

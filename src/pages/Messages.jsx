@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { pollee } from '@/api/client';
@@ -36,7 +36,7 @@ export default function Messages() {
   const { data: conversations = [], isLoading } = useQuery({
     queryKey: ['conversations'],
     queryFn: () => pollee.entities.Conversation.list('-last_message_at'),
-    refetchInterval: 20000
+    refetchInterval: 10000
   });
 
   const { data: infomarians = [] } = useQuery({
@@ -57,11 +57,6 @@ export default function Messages() {
     infomarians.some(i => i.user_email === currentUser.email) ||
     franchises.some(f => f.owner_email === currentUser.email)
   );
-
-  useEffect(() => {
-    const unsub = pollee.entities.Conversation.subscribe(() => queryClient.invalidateQueries(['conversations']));
-    return unsub;
-  }, [queryClient]);
 
   const selected = conversations.find(c => c.id === selectedId);
 

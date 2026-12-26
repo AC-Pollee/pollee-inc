@@ -146,13 +146,14 @@ export default function BudgetPanel({ poll, open, onOpenChange }) {
     },
     enabled: !!user?.email,
   });
+  const canManage =
+    user?.email === SUPERADMIN || ELEVATED.includes(user?.user_role) || user?.role === 'admin' || !!infomarian;
+
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users-for-budget-editors'],
     queryFn: () => pollee.entities.User.list(),
+    enabled: canManage,
   });
-
-  const canManage =
-    user?.email === SUPERADMIN || ELEVATED.includes(user?.user_role) || user?.role === 'admin' || !!infomarian;
 
   const editors = Array.isArray(poll?.budget_editors) ? poll.budget_editors : [];
   const isEditor = editors.some((e) => (e.email && e.email === user?.email) || (e.user_id && e.user_id === user?.id));
@@ -170,7 +171,7 @@ export default function BudgetPanel({ poll, open, onOpenChange }) {
     return allUsers
       .filter((u) => u.id !== user?.id)
       .map((u) => {
-        const full = `${u.full_name || ''} ${u.last_name || ''}`.trim();
+        const full = u.full_name;
         return { id: u.id, full: full || u.email, email: u.email || '' };
       })
       .filter((u) => u.full.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))

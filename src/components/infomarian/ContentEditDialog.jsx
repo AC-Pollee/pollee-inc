@@ -47,7 +47,7 @@ export default function ContentEditDialog({ item, open, onOpenChange, onSaved, f
     if (!file) return;
     setUploading(true);
     try {
-      const { file_uri } = await pollee.integrations.Core.UploadPrivateFile({ file });
+      const file_uri = await pollee.files.uploadPrivate(file);
       setUrl(file_uri);
       toast({ title: t('contentLibrary.uploaded') });
     } catch {

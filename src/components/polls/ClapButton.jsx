@@ -10,27 +10,12 @@ export default function ClapButton({ comment, currentUser, claps = [], disabled 
   const queryClient = useQueryClient();
 
   const count = claps.length;
-  const hasClapped = !!currentUser && claps.some(c => c.clapper_email === currentUser.email);
-  const isOwnComment = !!currentUser && comment.user_email === currentUser.email;
+  const hasClapped = !!currentUser && claps.some(c => c.clapper_user_id === currentUser.id);
+  const isOwnComment = !!currentUser && comment.created_by_id === currentUser.id;
   const canClap = !!currentUser && !disabled && !isOwnComment && !hasClapped;
 
   const clap = useMutation({
-    mutationFn: async () => {
-      await pollee.entities.Clap.create({
-        comment_id: comment.id,
-        poll_id: comment.poll_id,
-        clapper_user_id: currentUser.id,
-        clapper_email: currentUser.email,
-        clapper_name: currentUser.full_name || currentUser.email,
-        target_user_email: comment.user_email
-      });
-      // Award +1 reputation to the comment author (service-role, works for any clapper)
-      try {
-        await pollee.functions.invoke('award-clap-point', { comment_id: comment.id });
-      } catch (e) {
-        // reputation award is best-effort; the clap itself still recorded
-      }
-    },
+    mutationFn: () => pollee.entities.Clap.create({ comment_id: comment.id }),
     onSuccess: () => {
       queryClient.invalidateQueries(['claps', comment.poll_id]);
       queryClient.invalidateQueries(['currentUser']);

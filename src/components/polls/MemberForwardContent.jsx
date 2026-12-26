@@ -57,8 +57,7 @@ export default function MemberForwardContent({ poll, currentUser }) {
     if (!file) return;
     setUploading(true);
     try {
-      const res = await pollee.integrations.Core.UploadPrivateFile({ file });
-      setUrl(res.file_uri);
+      setUrl(await pollee.files.uploadPrivate(file));
       if (!title) setTitle(file.name);
       toast({ title: t('forwardContent.uploaded') });
     } catch {

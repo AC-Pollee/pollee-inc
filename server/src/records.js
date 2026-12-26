@@ -1,8 +1,12 @@
 // Polls, constituencies, comments, delegations and other content.
 // Every type has explicit rules here; a type with no rule cannot be reached.
-import { query, transaction } from './db.js';
+import { randomUUID } from 'node:crypto';
+import { config } from './config.js';
+import { one, query, transaction } from './db.js';
 import { fail } from './errors.js';
-import { displayName, isAdmin, isModerator } from './users.js';
+import { checkAttachment, isFilePath } from './files.js';
+import { notify } from './mail.js';
+import { addReputation, displayName, isAdmin, isModerator } from './users.js';
 
 const ALWAYS = 'true';
 const NEVER = 'false';
@@ -24,6 +28,20 @@ const need = (ok, message = 'You are not allowed to do that') => { if (!ok) fail
 const pick = (data, keys) => Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]]));
 const adminCreate = (u, d) => { need(isAdmin(u)); return d; };
 const asInfomarian = (u, d) => { need(isAdmin(u) || u.infomarianIds.includes(d.infomarian_id)); return d; };
+
+// Links are shown as links, so only real web addresses and our own files are allowed.
+async function checkLinks(u, d) {
+  if (d.url && !isFilePath(d.url) && !/^https?:\/\/[^\s]+$/i.test(d.url)) fail(400, 'Links must start with http:// or https://');
+  if (d.file_uri) await checkAttachment(u, d.file_uri);
+  return d;
+}
+
+// Costs entered with a new poll count only from a moderator, who alone may lock them.
+const newLines = (u, lines) => (Array.isArray(lines) ? lines : []).slice(0, 200).filter((l) => String(l?.label || '').trim()).map((l) => {
+  const cost = isModerator(u) && Number.isFinite(l.cost) && l.cost >= 0 ? l.cost : null;
+  return { id: randomUUID(), label: String(l.label).trim().slice(0, 300), cost, ci: cost !== null && l.ci >= 0 && l.ci <= 100 ? l.ci : null, locked: cost > 0 && l.locked === true,
+    entered_by_id: cost === null ? null : u.id, entered_by_name: cost === null ? null : displayName(u), entered_at: cost === null ? null : new Date().toISOString() };
+});
 
 const POLL_CONTENT = ['title', 'description', 'options', 'franchise_id', 'poll_level', 'postcodes', 'state', 'end_date',
   'discussion_created_by', 'status', 'moderation_status', 'budget_enabled'];
@@ -52,7 +70,7 @@ const rules = {
       need(isModerator(u) || u.ownedFranchises.length > 0, 'Only Infomarians and constituency managers can create polls');
       if (!d.title || !d.options) fail(400, 'A poll needs a question and options');
       return checkPoll({ ...pick(d, POLL_CONTENT), status: 'active', assigned_infomarians: [], budget_enabled: d.budget_enabled !== false,
-        budget_status: 'draft', budget_lines: [], discussion_status: 'open',
+        budget_status: 'draft', budget_lines: newLines(u, d.budget_lines), discussion_status: 'open',
         moderation_status: d.moderation_status === 'draft' ? 'draft' : 'pending' });
     },
     write: modOr(own),
@@ -68,6 +86,15 @@ const rules = {
         k === 'options' ? (row.data.options || []).map((x) => ({ id: String(x.id), label: x.label })) : row.data[k]));
       if (changed && await hasBallots(db, row.id)) fail(409, 'Voting has started, so the question and options can no longer change');
       return patch;
+    },
+    async after(u, row, before) { // tell newly assigned Infomarians
+      const added = (row.data.assigned_infomarians || []).filter((id) => !(before?.data.assigned_infomarians || []).includes(id));
+      if (!added.length) return;
+      const { rows } = await query(`select data from records where entity = 'Infomarian' and (data->>'infomarian_id' = any($1) or id::text = any($1))`, [added]);
+      for (const { data } of rows) {
+        notify(data.user_email, 'You have been assigned to a Pollee poll',
+          `Hi ${data.full_name},\n\nYou have been assigned to moderate this poll:\n\n${row.data.title}\n\nOpen your dashboard: ${config.appUrl}/InfomarianDashboard`);
+      }
     },
     async remove(u, row, db) {
       await lockPoll(db, row.id);
@@ -89,6 +116,12 @@ const rules = {
     write: adminOr((u, p) => `lower(data->>'user_email') = ${p(u.email)}`),
     update: (u, row, d) => (isAdmin(u) ? d : pick(d, ['bio', 'bio_pdf_url', 'declaration_of_interest', 'expertise_areas'])),
     delete: admins,
+    async after(u, row, before) {
+      if (before) return;
+      const { user_email: to, full_name: name, infomarian_id: id, franchise_id: at } = row.data;
+      const place = UUID.test(at || '') && await one(`select data->>'franchise_name' as name from records where id = $1`, [at]);
+      if (to) notify(to, 'You have been selected as an Infomarian', `Hi ${name},\n\nYou have been selected as an Infomarian${place ? ` for ${place.name}` : ''}. Your Infomarian ID is ${id}.\n\nSign in with this email address to open your dashboard: ${config.appUrl}/InfomarianDashboard`);
+    },
   },
   Comment: {
     read: modOr((u, p) => `(data->>'moderation_status' = 'approved' or ${own(u, p)})`),
@@ -131,22 +164,57 @@ const rules = {
   },
   IncidentReport: {
     read: adminOr((u, p) => `(${field('reporter_email', u.email, p)} or data->'forwarded_to' ? ${p(u.email)})`),
-    create: (u, d) => ({ ...d, reporter_email: u.email, reporter_name: displayName(u) }),
+    async create(u, d, db) { // the server decides who receives it, never the sender
+      const levels = ['board', 'infomarian', 'constituency'].filter((l) => d.target_levels?.includes?.(l));
+      const text = String(d.description || '').trim().slice(0, 5000);
+      if (!levels.length || !text) fail(400, 'Describe the incident and choose who should see it');
+      const to = new Set();
+      const emails = async (sql, values = []) => (await db.query(sql, values)).rows.forEach((r) => r.email && to.add(r.email.toLowerCase()));
+      if (levels.includes('board')) {
+        if (config.boardEmail) to.add(config.boardEmail);
+        else await emails(`select email from users where user_role in ('admin', 'master_franchiser')`);
+      }
+      if (levels.includes('infomarian')) await emails(`select data->>'user_email' as email from records where entity = 'Infomarian' and data->>'status' = 'active'`);
+      if (levels.includes('constituency')) await emails(`select data->>'owner_email' as email from records where entity = 'Franchise' and id::text = $1`, [u.profile.franchise_id || '']);
+      if (!to.size) fail(400, 'There is nobody at that level to receive this yet');
+      return { target_levels: levels, description: text, priority: ['low', 'medium', 'high', 'urgent'].includes(d.priority) ? d.priority : 'medium',
+        status: 'open', reporter_email: u.email, reporter_name: displayName(u), forwarded_to: [...to] };
+    },
+    after(u, row, before) {
+      if (before) return;
+      for (const to of row.data.forwarded_to) {
+        notify(to, `Pollee incident report: ${row.data.priority} priority`, `${row.data.reporter_name} has sent an incident report.\n\n${row.data.description}\n\nReview it: ${config.appUrl}/IncidentReport`);
+      }
+    },
     write: adminOr((u, p) => `data->'forwarded_to' ? ${p(u.email)}`), delete: admins,
+    update: (u, row, d) => pick(d, ['status', 'resolution_notes', 'priority']),
   },
   ContentFolder: { read: byInfomarian, create: asInfomarian, write: byInfomarian },
   ContentLibraryItem: {
     read: byInfomarian, write: byInfomarian,
-    create: (u, d) => (isAdmin(u) || u.infomarianIds.includes(d.infomarian_id) ? d
-      : { ...d, source: 'member_forward', forwarded_by_email: u.email, forwarded_by_name: displayName(u), moderation_status: 'pending' }),
+    update: (u, row, d) => checkLinks(u, d),
+    create: async (u, d) => (isAdmin(u) || u.infomarianIds.includes(d.infomarian_id) ? checkLinks(u, d)
+      : { ...await checkLinks(u, d), source: 'member_forward', forwarded_by_email: u.email, forwarded_by_name: displayName(u), moderation_status: 'pending' }),
   },
-  DiscussionEvidence: { read: members, create: asInfomarian, write: byInfomarian },
-  Clap: { read: members, create: (u, d) => ({ comment_id: d.comment_id, poll_id: d.poll_id, clapper_user_id: u.id, clapper_name: displayName(u) }), write: nobody },
-  Conversation: { read: participant, create: () => fail(501, 'Messages have not moved to the new system yet'), write: nobody },
-  Message: { read: participant, create: () => fail(501, 'Messages have not moved to the new system yet'), write: nobody },
+  DiscussionEvidence: { read: members, create: (u, d) => checkLinks(u, asInfomarian(u, d)), update: (u, row, d) => checkLinks(u, d), write: byInfomarian },
+  Clap: {
+    read: members, write: nobody,
+    async create(u, d, db) { // one per member, and the author's point comes with it
+      const comment = UUID.test(d.comment_id || '') && (await db.query(`select * from records where entity = 'Comment' and id = $1 and data->>'moderation_status' = 'approved'`, [d.comment_id])).rows[0];
+      if (!comment) fail(404, 'Comment not found');
+      if (comment.created_by === u.id) fail(400, 'You cannot clap your own comment');
+      await db.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`clap:${comment.id}:${u.id}`]);
+      if ((await db.query(`select 1 from records where entity = 'Clap' and data->>'comment_id' = $1 and created_by = $2`, [comment.id, u.id])).rowCount) fail(409, 'You have already clapped this comment');
+      if (comment.created_by) await addReputation(db, comment.created_by, 1, 'claps_received');
+      return { comment_id: comment.id, poll_id: comment.data.poll_id, clapper_user_id: u.id, clapper_name: displayName(u) };
+    },
+  },
+  // Written only by the actions in community.js.
+  Conversation: { read: participant, create: () => fail(405, 'Start a conversation from Messages'), write: nobody },
+  Message: { read: participant, create: () => fail(405, 'Send a message from Messages'), write: nobody },
   ShareRequest: {
     read: (u, p) => (u ? `(${field('requester_id', u.id, p)} or ${field('commenter_id', u.id, p)})` : NEVER),
-    create: () => fail(501, 'Sharing has not moved to the new system yet'), write: nobody,
+    create: () => fail(405, 'Share a comment from the discussion'), write: nobody,
   },
   ConstitutionalSettings: { read: members, create: adminCreate, write: admins },
   Cycle: { read: members, create: adminCreate, write: admins },
@@ -206,14 +274,16 @@ export async function create(user, entity, items) {
   const rule = ruleFor(entity);
   signedIn(user);
   if (!items.length || items.length > 200) fail(400, 'Save between 1 and 200 at a time');
-  return transaction(async (db) => {
-    const out = [];
+  const rows = await transaction(async (db) => {
+    const saved = [];
     for (const item of items) {
       const data = await rule.create(user, strip(asObject(item)), db);
-      out.push(show(rule, user, (await db.query('insert into records (entity, created_by, data) values ($1, $2, $3) returning *', [entity, user.id, data])).rows[0]));
+      saved.push((await db.query('insert into records (entity, created_by, data) values ($1, $2, $3) returning *', [entity, user.id, data])).rows[0]);
     }
-    return out;
+    return saved;
   });
+  for (const row of rows) await rule.after?.(user, row);
+  return rows.map((row) => show(rule, user, row));
 }
 
 async function lockRow(db, user, entity, id, condition) {
@@ -227,12 +297,15 @@ async function lockRow(db, user, entity, id, condition) {
 export async function update(user, entity, id, changes) {
   const rule = ruleFor(entity);
   signedIn(user);
-  return transaction(async (db) => {
-    const row = await lockRow(db, user, entity, id, rule.write);
+  let before;
+  const after = await transaction(async (db) => {
+    const row = before = await lockRow(db, user, entity, id, rule.write);
     const data = strip(asObject(changes));
     const patch = rule.update ? await rule.update(user, row, data, db) : data;
-    return show(rule, user, (await db.query('update records set data = data || $2, updated_at = now() where id = $1 returning *', [id, patch])).rows[0]);
+    return (await db.query('update records set data = data || $2, updated_at = now() where id = $1 returning *', [id, patch])).rows[0];
   });
+  await rule.after?.(user, after, before);
+  return show(rule, user, after);
 }
 
 export async function remove(user, entity, id) {

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useSettings } from "@/hooks/useSettings";
 import { pollee } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,9 +13,10 @@ import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
   const { t, i18n } = useTranslation();
+  const settings = useSettings();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => new URLSearchParams(window.location.search).get("error") === "google" ? "Google sign-in did not complete. Please try again." : "");
   const [loading, setLoading] = useState(false);
   // Post-login destination (e.g. the MCP OAuth consent page sends users here
   // with returnTo so the grant flow can resume). Same-origin paths only.
@@ -53,6 +55,22 @@ export default function Login() {
       }
     >
       <LanguagePrompt />
+
+      {settings.google && (
+        <>
+          <Button variant="outline" className="w-full h-12 text-sm font-medium mb-6" onClick={() => pollee.auth.continueWithGoogle(returnTo)}>
+            {t("common.continueWithGoogle")}
+          </Button>
+          <div className="relative mb-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-3 text-muted-foreground">{t("common.or")}</span>
+            </div>
+          </div>
+        </>
+      )}
 
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">

@@ -57,12 +57,14 @@ export default function ShareToMemberDialog({ open, onOpenChange, comment, pollI
         content: messageContent,
         note: note.trim()
       });
-      if (res.data?.error) throw new Error(res.data.error);
+      return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
-        title: t('pollDiscussion.sharedToMember', { defaultValue: 'Shared to member' }),
-        description: t('pollDiscussion.shareSentDesc', { defaultValue: 'The comment has been forwarded in a new message.' }),
+        title: data.consent_required ? t('pollDiscussion.shareAsked', { defaultValue: 'Permission requested' }) : t('pollDiscussion.sharedToMember', { defaultValue: 'Shared to member' }),
+        description: data.consent_required
+          ? t('pollDiscussion.shareAskedDesc', { defaultValue: 'The comment will be shared if its author agrees.' })
+          : t('pollDiscussion.shareSentDesc', { defaultValue: 'The comment has been forwarded in a new message.' }),
       });
       onOpenChange(false);
       setQuery('');

@@ -25,6 +25,15 @@ export function ageOf(row, today = new Date()) {
   return age;
 }
 
+// Members aged 12 to 17 can only message each other, or moderators.
+export function canContact(a, b) {
+  if (isModerator(a) || isModerator(b)) return true;
+  const [x, y] = [ageOf(a), ageOf(b)];
+  return x !== null && y !== null && (x < 18) === (y < 18);
+}
+
+export const mayComment = ({ standing: s }) => !s.permanently_banned && !(s.suspension_end_date && new Date(s.suspension_end_date) > new Date());
+
 export const canVote = (row) => !!row?.confirmed_at && ageOf(row) >= 18;
 
 // The member's own view of their account.
@@ -32,6 +41,7 @@ export function toSelf(row) {
   return {
     reputation_score: 100, reputation_level: 'newcomer', reputation_breakdown: {}, strikes: [],
     ...row.standing,
+    commenting_restricted: !mayComment(row),
     ...row.profile,
     id: row.id,
     email: row.email,
@@ -77,6 +87,7 @@ const clean = (updates, allowed) => {
   }
   if (out.date_of_birth && !/^\d{4}-\d{2}-\d{2}$/.test(out.date_of_birth)) fail(400, 'Enter your date of birth as DD/MM/YYYY');
   if (out.date_of_birth && Number.isNaN(Date.parse(out.date_of_birth))) fail(400, 'That date of birth is not a real date');
+  if (out.avatar_url && !/^\/api\/files\/[0-9a-f-]{36}$/.test(out.avatar_url)) fail(400, 'Upload a picture instead of linking to one');
   return out;
 };
 
@@ -124,19 +135,21 @@ export async function searchMembers(caller, text) {
   const { rows } = await query(
     `select * from users where confirmed_at is not null and id <> $1
         and (lower(concat_ws(' ', profile->>'first_name', profile->>'last_name')) like $2 or ($3 and email like $2) or email = $4)
-      order by profile->>'first_name' limit 10`, [caller.id, like, isModerator(caller), q]);
-  return rows.map((r) => isModerator(caller)
+      order by profile->>'first_name' limit 50`, [caller.id, like, isModerator(caller), q]);
+  const visible = rows.filter((r) => canContact(caller, r)).slice(0, 10);
+  return visible.map((r) => isModerator(caller)
     ? { ...toDirectory(r), name: displayName(r), role: r.user_role }
     : { id: r.id, name: displayName(r), full_name: displayName(r), role: r.user_role, user_role: r.user_role });
 }
 
-export async function addReputation(db, userId, points, key) {
+export async function addReputation(db, userId, points, key, step = 1) {
   const row = (await db.query('select standing from users where id = $1 for update', [userId])).rows[0];
-  if (!row) return;
+  if (!row) return null;
   const s = row.standing;
   const score = Math.max(0, Math.min(1000, (s.reputation_score ?? 100) + points));
-  const breakdown = { ...s.reputation_breakdown, [key]: (s.reputation_breakdown?.[key] || 0) + 1 };
+  const breakdown = { ...s.reputation_breakdown, [key]: Math.max(0, (s.reputation_breakdown?.[key] || 0) + step) };
   await db.query('update users set standing = standing || $2 where id = $1', [userId, {
     reputation_score: score, reputation_breakdown: breakdown, reputation_level: LEVELS.find(([, min]) => score >= min)[0],
   }]);
+  return score;
 }

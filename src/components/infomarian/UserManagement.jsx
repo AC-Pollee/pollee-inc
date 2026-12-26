@@ -195,39 +195,19 @@ export default function UserManagement({ infomarian }) {
   };
 
   const issueStrike = useMutation({
-    mutationFn: async ({ userId, strikeInfo }) => {
-      const user = await pollee.entities.User.list();
-      const targetUser = user.find(u => u.email === userId || u.id === userId);
-      
-      if (!targetUser) throw new Error('User not found');
-
-      const newStrike = {
-        date: new Date().toISOString(),
-        infomarian_id: infomarian?.infomarian_id || currentUser?.id || '',
-        infomarian_name: infomarian?.full_name || currentUser?.full_name || currentUser?.email || '',
-        reason: strikeInfo.reason,
-        severity: strikeInfo.severity,
-        comment_id: strikeInfo.comment_id || null
-      };
-
-      const existingStrikes = targetUser.strikes || [];
-      const updatedStrikes = [...existingStrikes, newStrike];
-      
-      // Restrict commenting if 3+ strikes
-      const commenting_restricted = updatedStrikes.length >= 3;
-
-      await pollee.auth.updateMe({
-        strikes: updatedStrikes,
-        commenting_restricted
+    mutationFn: async ({ user, strikeInfo }) => {
+      const { data } = await pollee.functions.invoke('issue-strike', {
+        target_type: 'member', target_id: user.id, reason: strikeInfo.reason, severity: strikeInfo.severity
       });
-
-      return { strikes: updatedStrikes, commenting_restricted };
+      await selectUserFull(user);
+      return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['allUsers']);
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['directory-users'] });
       setStrikeData({ reason: '', severity: 'moderate', comment_id: '' });
-      alert('Strike issued successfully');
-    }
+      alert(`Strike ${data.strike_count} of 3 issued. ${data.consequence}.`);
+    },
+    onError: (error) => alert(error.message)
   });
 
   const searchUser = async () => {
@@ -257,7 +237,7 @@ export default function UserManagement({ infomarian }) {
     }
 
     issueStrike.mutate({
-      userId: selectedUser.email,
+      user: selectedUser,
       strikeInfo: strikeData
     });
   };

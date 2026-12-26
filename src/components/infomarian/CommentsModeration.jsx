@@ -54,13 +54,6 @@ export default function CommentsModeration({ infomarian }) {
     }
   });
 
-  const updateUser = useMutation({
-    mutationFn: ({ id, data }) => pollee.entities.User.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['users']);
-    }
-  });
-
   const handleApprove = (comment) => {
     updateComment.mutate({
       id: comment.id,
@@ -71,46 +64,17 @@ export default function CommentsModeration({ infomarian }) {
     });
   };
 
-  const calculateSuspensionDays = (strikeCount) => {
-    if (strikeCount === 1) return 1; // 24 hours
-    if (strikeCount === 2) return 7; // 7 days
-    if (strikeCount === 3) return 28; // 28 days
-    return null; // Permanent ban
-  };
-
+  // The server works out the consequence. Returns false if the strike was not recorded.
   const issueStrike = async (comment, severity, reason) => {
-    const user = users.find(u => u.email === comment.user_email);
-    if (!user) return;
-
-    const currentStrikes = user.strikes || [];
-    const newStrike = {
-      date: new Date().toISOString(),
-      infomarian_id: infomarian.infomarian_id,
-      infomarian_name: infomarian.full_name,
-      reason: reason,
-      severity: severity,
-      comment_id: comment.id
-    };
-
-    const updatedStrikes = [...currentStrikes, newStrike];
-    const strikeCount = updatedStrikes.length;
-    const suspensionDays = calculateSuspensionDays(strikeCount);
-
-    let userData = {
-      strikes: updatedStrikes,
-      commenting_restricted: strikeCount >= 1
-    };
-
-    if (strikeCount >= 4) {
-      userData.permanently_banned = true;
-      userData.suspension_end_date = null;
-    } else if (suspensionDays) {
-      const suspensionEnd = new Date();
-      suspensionEnd.setDate(suspensionEnd.getDate() + suspensionDays);
-      userData.suspension_end_date = suspensionEnd.toISOString();
+    try {
+      const { data } = await pollee.functions.invoke('issue-strike', { target_type: 'comment', target_id: comment.id, reason, severity });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      if (data.strike_issued) alert(`Strike ${data.strike_count} of 3 issued. ${data.consequence}.`);
+      return true;
+    } catch (error) {
+      alert(error.message);
+      return false;
     }
-
-    await updateUser.mutateAsync({ id: user.id, data: userData });
   };
 
   const handleReject = async (comment) => {
@@ -124,7 +88,7 @@ export default function CommentsModeration({ infomarian }) {
     );
 
     if (severity) {
-      await issueStrike(comment, 'minor', rejectionReason);
+      if (!await issueStrike(comment, 'minor', rejectionReason)) return;
     }
 
     await deleteComment.mutateAsync(comment.id);
@@ -142,7 +106,7 @@ export default function CommentsModeration({ infomarian }) {
       const severityChoice = window.confirm(
         'Severity level:\n\nOK = Severe violation\nCancel = Moderate violation'
       );
-      await issueStrike(comment, severityChoice ? 'severe' : 'moderate', reason);
+      if (!await issueStrike(comment, severityChoice ? 'severe' : 'moderate', reason)) return;
     }
 
     updateComment.mutate({

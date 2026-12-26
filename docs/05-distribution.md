@@ -7,6 +7,7 @@ Pollee is built so that no single machine, host or vendor is needed to know a po
 | Part | What it is | Where it can run |
 |---|---|---|
 | `core/ledger.js` | Voting rules, record format, signing and checking. Standard JavaScript, no packages | Anything with a modern JavaScript engine and Web Crypto Ed25519: Node, browsers, Linux boards |
+| `core/budget.js` | Budget cycle rules (section 3.12.3): the envelope, checks and funding line | The same |
 | `server/` + `dist/` | A full node: sign-in, polls, voting, the app | Any machine with Node 22 and PostgreSQL |
 | `core/verify-poll.js` | A checking node: copies a closed poll's record and recounts it | Anything with Node 22 |
 

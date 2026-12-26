@@ -29,10 +29,20 @@ export const config = {
   codeSecret: secret('CODE_SECRET'),
   ballotSecret: secret('BALLOT_SECRET'),
   smtpUrl: env.SMTP_URL || '',
+  boardEmail: (env.BOARD_EMAIL || '').toLowerCase(),
+  commentSharing: env.COMMENT_SHARING === 'true',
+  google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { id: env.GOOGLE_CLIENT_ID, secret: env.GOOGLE_CLIENT_SECRET } : null,
+  // AI_API_KEY alone uses Claude. AI_URL points at any chat-completions server, including one on your own hardware.
+  ai: env.AI_API_KEY || env.AI_URL ? {
+    provider: env.AI_URL ? 'compatible' : 'claude', url: (env.AI_URL || '').replace(/\/$/, ''), key: env.AI_API_KEY || '',
+    model: env.AI_MODEL || (env.AI_URL ? '' : 'claude-haiku-5-5'),
+  } : null,
   mailFrom: env.MAIL_FROM || 'Pollee <no-reply@localhost>',
 };
 
 if (isProduction && !config.smtpUrl) throw new Error('SMTP_URL is required in production: members confirm by email');
 if (isProduction && !env.APP_URL) throw new Error('APP_URL is required in production');
+
+if (config.ai && !config.ai.model) throw new Error('AI_MODEL is required with AI_URL');
 
 export const newToken = () => randomBytes(32).toString('base64url');

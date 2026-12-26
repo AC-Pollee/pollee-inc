@@ -39,10 +39,10 @@ other devices: see [docs/05-distribution.md](./docs/05-distribution.md).
 
 | Folder | Contents |
 |---|---|
-| `core/` | Voting rules and signed poll records |
-| `server/` | Sign-in, polls, voting, permissions, database |
+| `core/` | Voting rules, signed poll records and budget cycle rules |
+| `server/` | Sign-in, polls, voting, messages, moderation, files, permissions, database |
 | `src/` | The app |
-| `base44/` | The old server functions, kept for reference until each is moved. Not used by this version |
+| `base44/` | The old server functions, kept for reference. Not used by this version |
 
 ### Run it locally
 
@@ -64,10 +64,30 @@ Emails are printed in the server's terminal until `SMTP_URL` is set. `npm test` 
 Copy `.env.example`, fill it in with `npm run node:keys`, then `npm run build` and `npm start`, or use the `Dockerfile`.
 Register in the app, then run `npm run make-admin -- you@example.org`.
 
-### Not moved yet
+### Optional services
 
-File uploads, translation, direct messages, comment sharing, claps, strikes, poll budgets, conflict-of-interest scan,
-notification emails, social posting, Google sign-in and payments. Those buttons show an error for now.
+Each is off until its settings are filled in. The app hides what is not set up.
+
+| Setting | Turns on |
+|---|---|
+| `AI_API_KEY` | Translation and the conflict-of-interest scan, using Claude |
+| `AI_URL`, `AI_MODEL` | The same, using any chat-completions server, including one on your own hardware |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in. Redirect address: `APP_URL/api/auth/google/callback` |
+| `COMMENT_SHARING=true` | Sharing a comment with another member, if its author agrees |
+| `BOARD_EMAIL` | Where board-level incident reports go. Otherwise, all administrators |
+
+### Not moved
+
+- **Payments:** suspended until the Association is formalised.
+- **Discord, Facebook and Bluesky posting, and Google Drive policy sync:** the old server code had no screen that used the
+  social posting. Both need accounts connected to Pollee.
+
+### Conduct rules in the code
+
+First strike: no commenting for 24 hours. Second: 7 days. Third: no commenting. Strikes never stop a member voting.
+Revoking a strike removes its effect. USER_MANUAL.md says suspended members cannot vote, so one of the two needs changing.
+
+Members under 18 and adults cannot find or message each other. Moderators can message anyone.
 
 Before real members join: encrypt stored bank details, or stop collecting them while payments are suspended.
 
