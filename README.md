@@ -87,6 +87,22 @@ Each is off until its settings are filled in. The app hides what is not set up.
 | `COMMENT_SHARING=true` | Sharing a comment with another member, if its author agrees |
 | `BOARD_EMAIL` | Where board-level incident reports go. Otherwise, all administrators |
 
+### Joining nodes into a network
+
+A single server works alone. To make several nodes check each other (see
+[docs/05-distribution.md](./docs/05-distribution.md)):
+
+| Setting | Does |
+|---|---|
+| `PUBLIC_URL` | Where other nodes reach this one |
+| `NODE_NAME` | A friendly name other nodes show |
+| `PEERS` | Comma-separated URLs of nodes to sync with |
+| `SYNC_MINUTES` | Sync automatically this often (0 = only when you run `npm run sync`) |
+
+`npm run sync` does one pass now: pull each peer's sealed records, re-verify them, mirror them, and
+collect everyone's attestations. `NODE_PRIVATE_KEY`/`NODE_PUBLIC_KEY` are this node's identity — keep
+them, and keep them secret.
+
 ### Not moved
 
 - **Payments:** suspended until the Association is formalised.

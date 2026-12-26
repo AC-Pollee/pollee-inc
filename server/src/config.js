@@ -37,6 +37,11 @@ export const config = {
     provider: env.AI_URL ? 'compatible' : 'claude', url: (env.AI_URL || '').replace(/\/$/, ''), key: env.AI_API_KEY || '',
     model: env.AI_MODEL || (env.AI_URL ? '' : 'claude-haiku-5-5'),
   } : null,
+  // Node protocol (see docs/05-distribution.md). publicUrl is where other nodes reach this one.
+  publicUrl: (env.PUBLIC_URL || env.APP_URL || 'http://localhost:8787').replace(/\/$/, ''),
+  nodeName: env.NODE_NAME || '',
+  peers: (env.PEERS || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
+  syncMinutes: Number(env.SYNC_MINUTES) || 0, // 0 = do not sync on a timer
   mailFrom: env.MAIL_FROM || 'Pollee <no-reply@localhost>',
 };
 

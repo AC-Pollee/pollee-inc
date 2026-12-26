@@ -138,6 +138,25 @@ export async function supportedVotes(user) {
   return rows;
 }
 
+// Seal a poll once voting is over: append the final 'close' entry if it is closed and not yet
+// sealed. Used by the node protocol so closed polls become servable and attestable. Returns
+// true if the poll is sealed (now or already), false if it is not closed yet or does not exist.
+export async function sealIfClosed(pollId) {
+  return transaction(async (db) => {
+    await lockPoll(db, pollId);
+    const { rows: [poll] } = await db.query(`select data from records where entity = 'Poll' and id = $1`, [pollId]);
+    if (!poll) return false;
+    const closed = poll.data.status === 'closed' || (poll.data.end_date && new Date(poll.data.end_date) <= new Date());
+    if (!closed) return false;
+    const { head, append } = await ledgerWriter(db, pollId);
+    if (head?.body.type === 'close') return true;
+    if (!head) await append(opening(poll));
+    const total = (await db.query('select count(*)::int as n from ballots where poll_id = $1 and not superseded', [pollId])).rows[0].n;
+    await append({ type: 'close', total });
+    return true;
+  });
+}
+
 // A poll's signed record. Open to everyone once the poll closes; administrators can check it sooner.
 // Publishing it seals the poll: it cannot be reopened for voting afterwards.
 export async function pollLedger(user, pollId) {

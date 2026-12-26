@@ -11,6 +11,7 @@ import { one, query, transaction } from './db.js';
 import { HttpError, fail } from './errors.js';
 import * as files from './files.js';
 import * as google from './google.js';
+import * as network from './network.js';
 import * as records from './records.js';
 import * as users from './users.js';
 import * as votes from './votes.js';
@@ -110,8 +111,14 @@ app.get('/api/votes/report', async (c) => c.json(await votes.voteReport(member(c
 app.get('/api/votes/supported', async (c) => c.json(await votes.supportedVotes(member(c))));
 
 // For other nodes: who this one is, and its signed poll records.
-app.get('/api/node', (c) => c.json({ protocol: 'pollee-ledger/1', public_key: config.nodeKeys.publicKey }));
-app.get('/api/ledger/:poll', async (c) => c.json(await votes.pollLedger(c.get('user'), c.req.param('poll'))));
+app.get('/api/node', (c) => c.json({ protocol: 'pollee-ledger/1', public_key: config.nodeKeys.publicKey, url: config.publicUrl, name: config.nodeName }));
+app.get('/api/net/descriptor', async (c) => c.json(await network.descriptor()));
+app.get('/api/net/peers', async (c) => c.json(await network.listPeers()));
+app.get('/api/net/polls', async (c) => c.json(await network.servablePolls()));
+app.get('/api/net/attestations', async (c) => c.json(await network.listAttestations(c.req.query('poll'))));
+app.post('/api/net/attestations', async (c) => c.json(await network.ingestAttestation(await body(c))));
+app.get('/api/net/agreement/:poll', async (c) => c.json(await network.agreementFor(c.req.param('poll'))));
+app.get('/api/ledger/:poll', async (c) => c.json(await network.serveLedger(votes.pollLedger, c.get('user'), c.req.param('poll'))));
 
 // Members
 app.get('/api/members', async (c) => c.json(await users.listMembers(member(c))));

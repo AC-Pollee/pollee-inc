@@ -24,12 +24,37 @@ anything shows up in the check.
 `GET /api/ledger/<poll id>` opens to everyone when the poll closes, and that seals the poll. Entries hold a keyed code in
 place of the voter, different for every poll. `GET /api/node` gives the node's public key.
 
+## The node protocol
+
+Turning one server into a network (`core/network.js`, `server/src/network.js`). Everything here is
+signed; nothing is trusted because of where it came from.
+
+- **Identity.** Each node has an Ed25519 key. `GET /api/node` gives its key, URL and name; `GET
+  /api/net/descriptor` gives the same, signed.
+- **Discovery.** A node starts from a seed list of peer URLs (`PEERS`) and learns more from each
+  peer's `GET /api/net/peers`. A peer URL is only a hint — a bad one can waste time, never forge a
+  result, because trust rests on the signatures below.
+- **Mirroring.** `GET /api/net/polls` lists the sealed records a node can serve (its own and ones it
+  has mirrored). A node pulls any it lacks from `GET /api/ledger/:poll`, runs `verifyLedger` over
+  every hash, link and signature, and only then stores a copy and re-serves it. A tampered or
+  incomplete record is refused.
+- **Attestation.** After checking a record, a node signs an attestation: "I (node X) verified the
+  record node Y signed for poll P; its head is H and its result is T." Attestations travel between
+  nodes via `GET`/`POST /api/net/attestations`.
+- **Agreement.** `GET /api/net/agreement/:poll` groups every attestation a node holds by what it
+  claims. One group means independent nodes agree on the result. More than one means a node is
+  serving or vouching for a different record — a tamper or equivocation signal, visible to all.
+
+Run one pass with `npm run sync` (needs `PEERS` set), or set `SYNC_MINUTES` to keep a node syncing
+in the background. A node seals and attests its own closed polls automatically before each pass.
+
 ## Limits today
 
 - A constituency's node could still refuse a vote, or invent members. Checking proves the record was not changed after
   signing. It does not prove who the members are. That needs the identity work in *Democracy Now* section 3.7.
 - Whoever holds both a node's database and its `BALLOT_SECRET` could match votes to members. Keep them apart.
-- Nodes do not yet find each other, copy records automatically, or take over when one fails.
+- Nodes find each other, copy records and attest them (see "The node protocol" below), but do not yet
+  take over when one fails, and discovery is still just a seed list of peer URLs.
 - A full node needs PostgreSQL. Small boards will want a lighter store.
 - Record format `v: 1` is simpler than `03-record-format.md`: it holds no name, account or payment, because the 55c
   layer is suspended and names beside choices would break ballot secrecy. The two need reconciling.

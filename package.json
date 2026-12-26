@@ -16,7 +16,8 @@
     "make-admin": "node server/src/make-admin.js",
     "node:keys": "node server/src/node-keys.js",
     "test": "NODE_ENV=test node --test --test-concurrency=1 server/test/*.test.js",
-    "import": "node server/src/import.js"
+    "import": "node server/src/import.js",
+    "sync": "node server/src/sync.js"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

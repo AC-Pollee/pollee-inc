@@ -31,11 +31,21 @@ export const createNodeKeys = async () => {
   return { privateKey: hex(await subtle.exportKey('pkcs8', pair.privateKey)), publicKey: hex(await subtle.exportKey('raw', pair.publicKey)) };
 };
 
+// Sign a piece of text with a node's key, and check a signature against a node's public key.
+// Shared by the ledger and by the node protocol (core/network.js).
+export async function sign(keys, message) {
+  const key = await subtle.importKey('pkcs8', fromHex(keys.privateKey), 'Ed25519', false, ['sign']);
+  return hex(await subtle.sign('Ed25519', key, text.encode(message)));
+}
+export async function verifySignature(publicKey, message, signature) {
+  const key = await subtle.importKey('raw', fromHex(publicKey), 'Ed25519', false, ['verify']);
+  return subtle.verify('Ed25519', key, fromHex(signature), text.encode(message));
+}
+
 export async function appendEntry(previous, body, keys) {
   const full = { ...body, v: 1, n: previous ? previous.body.n + 1 : 0, prev: previous ? previous.hash : null };
   const hash = await hashOf(full);
-  const key = await subtle.importKey('pkcs8', fromHex(keys.privateKey), 'Ed25519', false, ['sign']);
-  return { body: full, hash, signature: hex(await subtle.sign('Ed25519', key, text.encode(hash))) };
+  return { body: full, hash, signature: await sign(keys, hash) };
 }
 
 // The voting rules, applied to one entry.
