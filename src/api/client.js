@@ -81,4 +81,6 @@ export const pollee = {
   },
   translate: (type, id, lang) => post('/actions/translate', { type, id, lang }),
   config: () => get('/config'),
+  // How many independent nodes have verified a closed poll's result.
+  agreement: (pollId) => get(`/net/agreement/${encodeURIComponent(pollId)}`),
 };

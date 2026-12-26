@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart3 } from 'lucide-react';
 import ResultsChart from './ResultsChart';
+import PollVerification from './PollVerification';
 import { useTallies } from '@/hooks/useTallies';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +20,7 @@ export default function LiveResults({ pollId, poll, isPollClosed }) {
       </CardHeader>
       <CardContent>
         <ResultsChart poll={poll} tally={tallies[pollId]} />
+        <PollVerification poll={poll} />
       </CardContent>
     </Card>
   );

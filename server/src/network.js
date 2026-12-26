@@ -56,10 +56,26 @@ export async function listAttestations(pollId) {
 }
 
 // How much agreement there is on a poll: every attestation we hold, grouped by what it claims.
+// Make sure this node has attested a local, sealed poll, so a single deployment shows its own
+// signed result even before any peer has checked it.
+export async function ensureOwnAttestation(pollId) {
+  if (!UUID.test(pollId || '')) return;
+  if (await one('select 1 from attestations where poll_id = $1 and by = $2', [pollId, ME()])) return;
+  if (!await one(`select 1 from records where entity = 'Poll' and id = $1`, [pollId])) return; // not ours
+  if (!await sealIfClosed(pollId)) return;
+  const entries = (await query('select body, hash, signature from ledger where poll_id = $1 order by n', [pollId])).rows;
+  const result = await verifyLedger(entries, ME(), pollId).catch(() => null);
+  if (result?.closed) await storeAttestation(await makeAttestation(config.nodeKeys, { poll: pollId, origin: ME(), result }));
+}
+
 export async function agreementFor(pollId) {
   if (!UUID.test(pollId || '')) fail(404, 'Poll not found');
+  await ensureOwnAttestation(pollId).catch((error) => console.error('self-attest failed:', error.message));
   const { rows } = await query('select body from attestations where poll_id = $1', [pollId]);
-  return agreement(rows.map((r) => r.body));
+  const bodies = rows.map((r) => r.body);
+  // "Independent" = nodes other than the one that signed the ledger confirming it.
+  const independent = new Set(bodies.filter((b) => b.by !== b.origin).map((b) => b.by)).size;
+  return { ...agreement(bodies), independent };
 }
 
 async function storeAttestation(att) {

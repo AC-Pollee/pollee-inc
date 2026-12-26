@@ -12,6 +12,7 @@ import { ArrowLeft, BarChart3, Users, Calendar, ChevronDown, ChevronUp } from 'l
 import { motion, AnimatePresence } from 'framer-motion';
 import { format } from 'date-fns';
 import ResultsChart from '@/components/polls/ResultsChart';
+import PollVerification from '@/components/polls/PollVerification';
 import PollTitle from '@/components/polls/PollTitle';
 import { useTranslation } from 'react-i18next';
 
@@ -143,6 +144,7 @@ export default function Results() {
                             </div>
                             
                             <ResultsChart poll={poll} tally={tallies[poll.id]} />
+                            <PollVerification poll={poll} />
                           </CardContent>
                         </motion.div>
                       )}

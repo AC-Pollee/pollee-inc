@@ -119,3 +119,17 @@ test('the node advertises itself and what it can serve', async () => {
   const desc = (await req('GET', '/net/descriptor')).data;
   assert.equal(desc.body.public_key, config.nodeKeys.publicKey);
 });
+
+test('a closed poll self-attests on first view and counts independent checks', async () => {
+  const { rows: [poll] } = await query(`insert into records (entity, data) values ('Poll', $1) returning *`,
+    [{ title: 'Roof?', options: [{ id: '1', label: 'Yes' }, { id: '2', label: 'No' }, { id: 'rts', label: 'RTS' }], status: 'closed' }]);
+  // First look seals and attests it with this node's own key: signed, but not yet independent.
+  let ag = (await req('GET', `/net/agreement/${poll.id}`)).data;
+  assert.deepEqual([ag.agreed, ag.nodes, ag.independent], [true, 1, 0]);
+  // A different node attests the same record -> now independently verified.
+  const other = await createNodeKeys();
+  const head = (await one('select hash from ledger where poll_id = $1 order by n desc limit 1', [poll.id])).hash;
+  await req('POST', '/net/attestations', await makeAttestation(other, { poll: poll.id, origin: config.nodeKeys.publicKey, result: { head, total: 0, options: { 1: 0, 2: 0, rts: 0 }, closed: true, entries: 2 } }));
+  ag = (await req('GET', `/net/agreement/${poll.id}`)).data;
+  assert.deepEqual([ag.agreed, ag.nodes, ag.independent], [true, 2, 1]);
+});
