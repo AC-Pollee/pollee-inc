@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,14 +29,14 @@ export default function MemberForwardContent({ poll, currentUser }) {
     queryKey: ['poll-infomarians', poll?.assigned_infomarians],
     queryFn: async () => {
       if (!poll?.assigned_infomarians?.length) return [];
-      const all = await base44.entities.Infomarian.list();
+      const all = await pollee.entities.Infomarian.list();
       return all.filter(i => poll.assigned_infomarians.includes(i.infomarian_id));
     },
     enabled: !!poll?.assigned_infomarians?.length && open
   });
 
   const forward = useMutation({
-    mutationFn: (data) => base44.entities.ContentLibraryItem.bulkCreate(data),
+    mutationFn: (data) => pollee.entities.ContentLibraryItem.bulkCreate(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['content-library']);
       setOpen(false);
@@ -57,7 +57,7 @@ export default function MemberForwardContent({ poll, currentUser }) {
     if (!file) return;
     setUploading(true);
     try {
-      const res = await base44.integrations.Core.UploadPrivateFile({ file });
+      const res = await pollee.integrations.Core.UploadPrivateFile({ file });
       setUrl(res.file_uri);
       if (!title) setTitle(file.name);
       toast({ title: t('forwardContent.uploaded') });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, CheckCircle2 } from 'lucide-react';
@@ -13,7 +13,7 @@ export default function DelegationsHeldRegister({ userId }) {
     queryKey: ['delegations-held', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const delegations = await base44.entities.Delegation.filter({
+      const delegations = await pollee.entities.Delegation.filter({
         delegate_user_id: userId,
         status: 'verified'
       });
@@ -24,7 +24,7 @@ export default function DelegationsHeldRegister({ userId }) {
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls-for-delegations'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
   const openDelegations = delegationsHeld.filter(d => d.delegation_type === 'open');

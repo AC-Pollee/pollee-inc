@@ -5,29 +5,12 @@ import { Trophy, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePollTranslation } from '@/hooks/usePollTranslation';
 
-export default function ResultsChart({ poll, votes }) {
+export default function ResultsChart({ poll, tally }) {
   const { t } = useTranslation();
   const { options: translatedOptions } = usePollTranslation(poll);
   const optionLabel = (id, fallback) => translatedOptions.find(o => o.id === id)?.label || fallback;
-  const verifiedVotes = votes.filter(v => v.status === 'verified');
-  
-  const latestVotesByVoter = {};
-  verifiedVotes.forEach(vote => {
-    const voterKey = vote.voter_id || vote.created_by;
-    if (!latestVotesByVoter[voterKey] || 
-        new Date(vote.created_date) > new Date(latestVotesByVoter[voterKey].created_date)) {
-      latestVotesByVoter[voterKey] = vote;
-    }
-  });
-  
-  const latestVotes = Object.values(latestVotesByVoter);
-  
-  const optionCounts = poll.options?.reduce((acc, option) => {
-    const optionVotes = latestVotes.filter(v => v.poll_item_id === option.id);
-    acc[option.id] = optionVotes.reduce((sum, vote) => sum + (vote.delegated_votes_count || 1), 0);
-    return acc;
-  }, {}) || {};
-  
+  const optionCounts = Object.fromEntries((poll.options || []).map(o => [o.id, tally?.options?.[o.id] || 0]));
+
   const totalVotes = Object.values(optionCounts).reduce((a, b) => a + b, 0);
   
   const hasQuorum = totalVotes > 3;

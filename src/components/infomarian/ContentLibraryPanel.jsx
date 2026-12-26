@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,13 +39,13 @@ export default function ContentLibraryPanel({ infomarian }) {
 
   const { data: items = [] } = useQuery({
     queryKey: ['content-library', infomarian?.infomarian_id],
-    queryFn: () => base44.entities.ContentLibraryItem.filter({ infomarian_id: infomarian.infomarian_id }, '-created_date'),
+    queryFn: () => pollee.entities.ContentLibraryItem.filter({ infomarian_id: infomarian.infomarian_id }, '-created_date'),
     enabled: !!infomarian?.infomarian_id
   });
 
   const { data: folders = [] } = useQuery({
     queryKey: ['content-folders', infomarian?.infomarian_id],
-    queryFn: () => base44.entities.ContentFolder.filter({ infomarian_id: infomarian.infomarian_id }, 'name'),
+    queryFn: () => pollee.entities.ContentFolder.filter({ infomarian_id: infomarian.infomarian_id }, 'name'),
     enabled: !!infomarian?.infomarian_id
   });
 
@@ -57,37 +57,37 @@ export default function ContentLibraryPanel({ infomarian }) {
   };
 
   const createItem = useMutation({
-    mutationFn: (data) => base44.entities.ContentLibraryItem.create(data),
+    mutationFn: (data) => pollee.entities.ContentLibraryItem.create(data),
     onSuccess: () => { invalidateAll(); setShowAdd(false); }
   });
 
   const deleteItem = useMutation({
-    mutationFn: (id) => base44.entities.ContentLibraryItem.delete(id),
+    mutationFn: (id) => pollee.entities.ContentLibraryItem.delete(id),
     onSuccess: () => invalidateAll()
   });
 
   const updateItem = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.ContentLibraryItem.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.ContentLibraryItem.update(id, data),
     onSuccess: () => { invalidateAll(); setEditingItem(null); }
   });
 
   const moveItem = useMutation({
-    mutationFn: ({ id, folder_id }) => base44.entities.ContentLibraryItem.update(id, { folder_id: folder_id || null }),
+    mutationFn: ({ id, folder_id }) => pollee.entities.ContentLibraryItem.update(id, { folder_id: folder_id || null }),
     onSuccess: () => { invalidateAll(); setMovingItem(null); }
   });
 
   const moderateForwarded = useMutation({
-    mutationFn: ({ id, status }) => base44.entities.ContentLibraryItem.update(id, { moderation_status: status }),
+    mutationFn: ({ id, status }) => pollee.entities.ContentLibraryItem.update(id, { moderation_status: status }),
     onSuccess: () => invalidateAll()
   });
 
   const createFolder = useMutation({
-    mutationFn: (data) => base44.entities.ContentFolder.create(data),
+    mutationFn: (data) => pollee.entities.ContentFolder.create(data),
     onSuccess: () => { invalidateAll(); setShowNewFolder(false); }
   });
 
   const renameFolder = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.ContentFolder.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.ContentFolder.update(id, data),
     onSuccess: () => { invalidateAll(); setRenamingFolder(null); }
   });
 
@@ -96,18 +96,18 @@ export default function ContentLibraryPanel({ infomarian }) {
       // Move items in this folder up to the parent (current folder)
       const childItems = items.filter(i => i.folder_id === folder.id);
       if (childItems.length > 0) {
-        await base44.entities.ContentLibraryItem.bulkUpdate(
+        await pollee.entities.ContentLibraryItem.bulkUpdate(
           childItems.map(i => ({ id: i.id, folder_id: folder.parent_id || null }))
         );
       }
       // Move child folders up to the parent
       const childFolders = folders.filter(f => f.parent_id === folder.id);
       if (childFolders.length > 0) {
-        await base44.entities.ContentFolder.bulkUpdate(
+        await pollee.entities.ContentFolder.bulkUpdate(
           childFolders.map(f => ({ id: f.id, parent_id: folder.parent_id || null }))
         );
       }
-      await base44.entities.ContentFolder.delete(folder.id);
+      await pollee.entities.ContentFolder.delete(folder.id);
     },
     onSuccess: () => invalidateAll()
   });
@@ -449,7 +449,7 @@ function AddItemDialog({ open, onOpenChange, infomarian, onCreate, folderId, fol
     if (!file) return;
     setUploading(true);
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { file_uri } = await pollee.integrations.Core.UploadPrivateFile({ file });
       setUrl(file_uri);
       if (!title) setTitle(file.name);
     } catch {

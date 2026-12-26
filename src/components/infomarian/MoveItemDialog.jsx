@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Folder, FolderOpen, ChevronRight, Home } from 'lucide-react';
@@ -26,7 +25,7 @@ export default function MoveItemDialog({ open, onOpenChange, infomarian, itemId,
 
   const { data: folders = [] } = useQuery({
     queryKey: ['content-folders', infomarian?.infomarian_id],
-    queryFn: () => base44.entities.ContentFolder.filter({ infomarian_id: infomarian.infomarian_id }, 'name'),
+    queryFn: () => pollee.entities.ContentFolder.filter({ infomarian_id: infomarian.infomarian_id }, 'name'),
     enabled: !!infomarian?.infomarian_id && open
   });
 

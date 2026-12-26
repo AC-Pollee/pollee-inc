@@ -2,7 +2,7 @@ import React from 'react';
 import { Calendar, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 
-const APP_URL = 'https://pollee-app.base44.app';
+const APP_URL = window.location.origin;
 
 const levelStyles = {
   local: 'bg-emerald-50 text-emerald-700 border-emerald-100',

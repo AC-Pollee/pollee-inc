@@ -1,19 +1,13 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart3 } from 'lucide-react';
 import ResultsChart from './ResultsChart';
+import { useTallies } from '@/hooks/useTallies';
 import { useTranslation } from 'react-i18next';
 
 export default function LiveResults({ pollId, poll, isPollClosed }) {
   const { t } = useTranslation();
-  const { data: votes = [] } = useQuery({
-    queryKey: ['votes', pollId],
-    queryFn: () => base44.entities.Vote.filter({ poll_id: pollId }),
-    enabled: !!pollId,
-    refetchInterval: isPollClosed ? false : 5000
-  });
+  const { tallies } = useTallies(pollId, { enabled: !!pollId, refetchInterval: isPollClosed ? false : 5000 });
 
   return (
     <Card className="border-0 shadow-lg">
@@ -24,7 +18,7 @@ export default function LiveResults({ pollId, poll, isPollClosed }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ResultsChart poll={poll} votes={votes} />
+        <ResultsChart poll={poll} tally={tallies[pollId]} />
       </CardContent>
     </Card>
   );

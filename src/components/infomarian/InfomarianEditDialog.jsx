@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,7 @@ export default function InfomarianEditDialog({ infomarian, open, onOpenChange, f
   }, [infomarian]);
 
   const updateInfomarian = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Infomarian.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Infomarian.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['infomarians']);
       onOpenChange(false);

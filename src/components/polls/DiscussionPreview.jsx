@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Input } from "@/components/ui/input";
@@ -22,12 +22,12 @@ export default function DiscussionPreview({ constituencyFilter = [] }) {
 
   const { data: polls = [], isLoading: loadingPolls } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list('-created_date')
+    queryFn: () => pollee.entities.Poll.list('-created_date')
   });
 
   const { data: comments = [], isLoading: loadingComments } = useQuery({
     queryKey: ['comments'],
-    queryFn: () => base44.entities.Comment.list('-created_date')
+    queryFn: () => pollee.entities.Comment.list('-created_date')
   });
 
   // Map poll id -> comment count (only approved/non-rejected comments)

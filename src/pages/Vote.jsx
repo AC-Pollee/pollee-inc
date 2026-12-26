@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,13 @@ export default function Vote() {
 
   const { data: user, isLoading: loadingUser, error: userError } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me()
+    queryFn: () => pollee.auth.me()
   });
 
   const { data: poll, isLoading } = useQuery({
     queryKey: ['poll', pollId],
     queryFn: async () => {
-      const polls = await base44.entities.Poll.filter({ id: pollId });
+      const polls = await pollee.entities.Poll.filter({ id: pollId });
       return polls[0];
     },
     enabled: !!pollId
@@ -42,29 +42,17 @@ export default function Vote() {
 
   const { title: translatedTitle, description: translatedDescription, options: translatedOptions } = usePollTranslation(poll);
 
-  const { data: franchise } = useQuery({
-    queryKey: ['franchise', poll?.franchise_id],
-    queryFn: async () => {
-      if (!poll?.franchise_id) return null;
-      const franchises = await base44.entities.Franchise.filter({ id: poll.franchise_id });
-      return franchises[0];
-    },
-    enabled: !!poll?.franchise_id
-  });
-
   // Fetch user's previous votes on this poll
   const { data: userVotes = [] } = useQuery({
     queryKey: ['user-poll-votes', pollId, user?.id],
     queryFn: async () => {
       if (!pollId || !user?.id) return [];
-      const votes = await base44.entities.Vote.filter({ poll_id: pollId });
-      return votes.filter(v => v.voter_id === user.voter_id || v.created_by === user.email)
-        .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      return pollee.votes.mine(pollId);
     },
     enabled: !!pollId && !!user?.id
   });
 
-  const lastVote = userVotes.length > 0 ? userVotes[0] : null;
+  const lastVote = userVotes.find(v => v.counted) || null;
 
   // Center the discussion module in the viewport when arriving via #discussion hash
   useEffect(() => {
@@ -98,11 +86,12 @@ export default function Vote() {
   
   const submitVote = useMutation({
     mutationFn: async (voteData) => {
-      const res = await base44.functions.invoke('cast-vote', voteData);
-      return res.data?.vote;
+      return pollee.votes.cast(voteData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['votes']);
+      queryClient.invalidateQueries({ queryKey: ['user-poll-votes'] });
+      queryClient.invalidateQueries({ queryKey: ['user-votes'] });
       queryClient.invalidateQueries(['currentUser']);
       setSubmitted(true);
     }
@@ -147,13 +136,13 @@ export default function Vote() {
             <p className="text-slate-500 mb-6">{t('vote.loginRequiredDesc')}</p>
             <div className="flex flex-col gap-3">
               <Button 
-                onClick={() => base44.auth.redirectToLogin(window.location.href)}
+                onClick={() => pollee.auth.redirectToLogin(window.location.href)}
                 className="bg-indigo-600 hover:bg-indigo-700 w-full"
               >
                 {t('vote.logIn')}
                 </Button>
                 <Button 
-                 onClick={() => base44.auth.redirectToLogin(window.location.href)}
+                 onClick={() => pollee.auth.redirectToLogin(window.location.href)}
                  variant="outline"
                  className="w-full"
                 >
@@ -215,6 +204,11 @@ export default function Vote() {
               <p className="text-slate-500 mb-8 max-w-sm mx-auto">
                 {t('vote.voteSubmittedDesc')}
               </p>
+              {submitVote.data?.delegations_not_carried > 0 && (
+                <p className="text-amber-700 mb-8 max-w-sm mx-auto">
+                  {t('vote.notCarried', { count: submitVote.data.delegations_not_carried, defaultValue: 'Delegated votes not included, because those members have already voted or cannot vote: {{count}}' })}
+                </p>
+              )}
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link to={createPageUrl('Home')}>
@@ -315,7 +309,7 @@ export default function Vote() {
                                 </span>
                                 <span className="text-xs text-indigo-600 flex items-center gap-1">
                                   <Clock className="w-3 h-3" />
-                                  {format(new Date(lastVote.created_date), 'MMM d, h:mm a')}
+                                  {format(new Date(lastVote.created_date), 'MMM d, yyyy')}
                                 </span>
                               </div>
                               <p className="text-xs text-indigo-600 mt-1">
@@ -359,14 +353,21 @@ export default function Vote() {
                         </AlertDescription>
                       </Alert>
                     ) : (
+                      <>
+                      {submitVote.isError && (
+                        <Alert className="mb-4 bg-red-50 border-red-200">
+                          <AlertCircle className="h-4 w-4 text-red-600" />
+                          <AlertDescription className="text-red-800">{submitVote.error.message}</AlertDescription>
+                        </Alert>
+                      )}
                       <TransactionForm
                         pollId={pollId}
                         pollOptions={poll?.options || []}
                         onSubmit={handleSubmit}
                         currentUser={user}
                         poll={poll}
-                        franchise={franchise}
                       />
+                      </>
                     )}
                   </CardContent>
                 </Card>

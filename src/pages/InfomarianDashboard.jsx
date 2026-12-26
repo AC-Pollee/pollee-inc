@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from "@/components/ui/button";
@@ -30,13 +30,13 @@ export default function InfomarianDashboard() {
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me()
+    queryFn: () => pollee.auth.me()
   });
 
   const { data: infomarian } = useQuery({
     queryKey: ['myInfomarian'],
     queryFn: async () => {
-      const infomarians = await base44.entities.Infomarian.list();
+      const infomarians = await pollee.entities.Infomarian.list();
       return infomarians.find(i => i.user_email === user?.email);
     },
     enabled: !!user?.email
@@ -44,12 +44,12 @@ export default function InfomarianDashboard() {
 
   const { data: comments = [] } = useQuery({
     queryKey: ['pendingComments'],
-    queryFn: () => base44.entities.Comment.list()
+    queryFn: () => pollee.entities.Comment.list()
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls-dashboard'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
   const pendingComments = comments.filter(c => 

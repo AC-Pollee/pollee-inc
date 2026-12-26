@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 
-const APP_URL = "https://pollee-app.base44.app";
+const APP_URL = window.location.origin;
 
 const EMBED_CODE = `<div style="max-width:800px;margin:0 auto;">
   <iframe src="${APP_URL}/embed" title="Pollee — live home page" loading="lazy" style="width:100%;height:640px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;"></iframe>

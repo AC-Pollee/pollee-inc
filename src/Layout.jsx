@@ -4,16 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { createPageUrl } from '@/utils';
 import { Vote, BarChart3, Settings, User, Shield, AlertTriangle, ShieldAlert, MessageSquare, LogOut } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import ThemeLanguageToggle from '@/components/ThemeLanguageToggle';
 
 export default function Layout({ children, currentPageName }) {
   const { t } = useTranslation();
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => pollee.auth.me(),
     retry: false
   });
 
@@ -21,7 +20,7 @@ export default function Layout({ children, currentPageName }) {
     queryKey: ['myInfomarian'],
     queryFn: async () => {
       if (!user?.email) return null;
-      const infomarians = await base44.entities.Infomarian.list();
+      const infomarians = await pollee.entities.Infomarian.list();
       return infomarians.find(i => i.user_email === user.email);
     },
     enabled: !!user?.email
@@ -31,7 +30,7 @@ export default function Layout({ children, currentPageName }) {
     queryKey: ['myFranchise'],
     queryFn: async () => {
       if (!user?.email) return null;
-      const franchises = await base44.entities.Franchise.list();
+      const franchises = await pollee.entities.Franchise.list();
       return franchises.find(f => f.owner_email === user.email) || null;
     },
     enabled: !!user?.email
@@ -41,7 +40,7 @@ export default function Layout({ children, currentPageName }) {
     queryKey: ['pendingModerationCount'],
     queryFn: async () => {
       if (!infomarian) return 0;
-      const comments = await base44.entities.Comment.list();
+      const comments = await pollee.entities.Comment.list();
       const pending = comments.filter(c => 
         c.moderation_status === 'pending' || c.moderation_status === 'flagged'
       );
@@ -214,7 +213,7 @@ export default function Layout({ children, currentPageName }) {
           <ThemeLanguageToggle />
           <button
             type="button"
-            onClick={() => base44.auth.logout()}
+            onClick={() => pollee.auth.logout()}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all text-white bg-red-600"
             title={t('nav.logout', { defaultValue: 'Log out' })}
           >

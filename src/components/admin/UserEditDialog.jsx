@@ -3,9 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Loader2, Save, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { useTranslation } from 'react-i18next';
 
 // Edit dialog for basic user details only. Bank account details are never
@@ -36,7 +35,7 @@ export default function UserEditDialog({ user, open, onOpenChange, franchises, o
     setSaving(true);
     setError('');
     try {
-      const res = await base44.functions.invoke('update-user-record', {
+      const res = await pollee.functions.invoke('update-user-record', {
         target_user_id: user.id,
         updates: form,
         reason

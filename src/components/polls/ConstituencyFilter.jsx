@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, Check, MapPin, X } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 
 export default function ConstituencyFilter({ selected, onChange }) {
   const { t } = useTranslation();
@@ -12,7 +12,7 @@ export default function ConstituencyFilter({ selected, onChange }) {
 
   const { data: franchises = [], isLoading } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list()
+    queryFn: () => pollee.entities.Franchise.list()
   });
 
   // Close on outside click

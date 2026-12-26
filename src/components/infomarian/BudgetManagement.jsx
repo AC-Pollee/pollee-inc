@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ export default function BudgetManagement() {
   const { data: polls = [], isLoading } = useQuery({
     queryKey: ['activeBudgets'],
     queryFn: async () => {
-      const all = await base44.entities.Poll.list('-created_date');
+      const all = await pollee.entities.Poll.list('-created_date');
       return all.filter((p) => p.budget_enabled !== false);
     },
   });

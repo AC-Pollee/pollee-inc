@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Loader2, Upload, Camera } from 'lucide-react';
@@ -34,8 +34,8 @@ export default function AvatarUploader({ user }) {
 
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      await base44.auth.updateMe({ avatar_url: file_url });
+      const { file_url } = await pollee.integrations.Core.UploadPublicFile({ file });
+      await pollee.auth.updateMe({ avatar_url: file_url });
       queryClient.invalidateQueries(['currentUser']);
     } catch (err) {
       setError(t('avatarUploader.uploadFailed'));

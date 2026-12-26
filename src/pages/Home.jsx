@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
+import { useTallies } from '@/hooks/useTallies';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from "@/components/ui/button";
@@ -17,13 +18,10 @@ export default function Home() {
   const [selectedConstituencies, setSelectedConstituencies] = useState([]);
   const { data: polls = [], isLoading: loadingPolls } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list('-created_date')
+    queryFn: () => pollee.entities.Poll.list('-created_date')
   });
 
-  const { data: votes = [] } = useQuery({
-    queryKey: ['votes'],
-    queryFn: () => base44.entities.Vote.list()
-  });
+  const { totalFor } = useTallies();
 
   // Show approved polls (fully live) and pending polls (awaiting moderator approval).
   // Drafts are excluded — they're only visible to their creator.
@@ -35,11 +33,6 @@ export default function Home() {
     ? activePolls.filter((p) => selectedConstituencies.includes(p.franchise_id))
     : activePolls;
 
-  const getVoteCount = (pollId) => {
-    const pollVotes = votes.filter((v) => v.poll_id === pollId && v.status === 'verified');
-    // Sum up all delegated votes
-    return pollVotes.reduce((sum, vote) => sum + (vote.delegated_votes_count || 1), 0);
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
@@ -156,7 +149,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: index * 0.1 }}>
             
-                <PollCard poll={poll} voteCount={getVoteCount(poll.id)} />
+                <PollCard poll={poll} voteCount={totalFor(poll.id)} />
               </motion.div>
           )}
           </div>

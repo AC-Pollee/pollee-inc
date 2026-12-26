@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Send, Lock, Paperclip, X, Loader2, FileIcon } from 'lucide-react';
@@ -20,7 +20,7 @@ export default function MessageThread({ conversation, currentUser, t }) {
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', conversation?.id],
     queryFn: async () => {
-      const res = await base44.functions.invoke('listMessages', { conversation_id: conversation.id });
+      const res = await pollee.functions.invoke('listMessages', { conversation_id: conversation.id });
       if (res.data?.error) throw new Error(res.data.error);
       return res.data?.messages || [];
     },
@@ -33,7 +33,7 @@ export default function MessageThread({ conversation, currentUser, t }) {
 
   useEffect(() => {
     if (!conversation?.id) return;
-    const unsub = base44.entities.Message.subscribe((event) => {
+    const unsub = pollee.entities.Message.subscribe((event) => {
       if (event.data?.conversation_id === conversation.id) {
         queryClient.invalidateQueries(['messages', conversation.id]);
         queryClient.invalidateQueries(['conversations']);
@@ -44,7 +44,7 @@ export default function MessageThread({ conversation, currentUser, t }) {
 
   const send = useMutation({
     mutationFn: async ({ content, attachment }) => {
-      const res = await base44.functions.invoke('send-message', { conversation_id: conversation.id, content, attachment });
+      const res = await pollee.functions.invoke('send-message', { conversation_id: conversation.id, content, attachment });
       if (res.data?.error) throw new Error(res.data.error);
       return res.data;
     },
@@ -98,7 +98,7 @@ export default function MessageThread({ conversation, currentUser, t }) {
     if (pendingFile) {
       setUploading(true);
       try {
-        const res = await base44.integrations.Core.UploadPrivateFile({ file: pendingFile });
+        const res = await pollee.integrations.Core.UploadPrivateFile({ file: pendingFile });
         attachment = {
           name: pendingFile.name,
           file_uri: res.file_uri,

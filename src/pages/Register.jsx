@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { base44 } from "@/api/base44Client";
+import { pollee } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
-import GoogleIcon from "@/components/GoogleIcon";
 import LanguagePrompt from "@/components/LanguagePrompt";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
@@ -32,7 +31,7 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
+      await pollee.auth.register({ email, password });
       setShowOtp(true);
     } catch (err) {
       setError(err.message || t("register.failed"));
@@ -45,11 +44,8 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      const result = await base44.auth.verifyOtp({ email, otpCode });
-      if (result?.access_token) {
-        base44.auth.setToken(result.access_token);
-      }
-      try { await base44.auth.updateMe({ language: i18n.language?.slice(0, 2) || "en" }); } catch {}
+      await pollee.auth.verifyOtp({ email, otpCode, password });
+      try { await pollee.auth.updateMe({ language: i18n.language?.slice(0, 2) || "en" }); } catch {}
       window.location.href = safeReturnTo();
     } catch (err) {
       setError(err.message || t("register.invalidCode"));
@@ -61,7 +57,7 @@ export default function Register() {
   const handleResend = async () => {
     setError("");
     try {
-      await base44.auth.resendOtp(email);
+      await pollee.auth.resendOtp(email);
       toast({
         title: t("register.codeSentTitle"),
         description: t("register.codeSentDesc"),
@@ -69,10 +65,6 @@ export default function Register() {
     } catch (err) {
       setError(err.message || t("register.resendFailed"));
     }
-  };
-
-  const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", safeReturnTo());
   };
 
   if (showOtp) {
@@ -147,24 +139,6 @@ export default function Register() {
       }
     >
       <LanguagePrompt />
-
-      <Button
-        variant="outline"
-        className="w-full h-12 text-sm font-medium mb-6"
-        onClick={handleGoogle}
-      >
-        <GoogleIcon className="w-5 h-5 mr-2" />
-        {t("common.continueWithGoogle")}
-      </Button>
-
-      <div className="relative mb-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">{t("common.or")}</span>
-        </div>
-      </div>
 
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">

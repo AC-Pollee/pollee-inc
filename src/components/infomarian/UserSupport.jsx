@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { useMutation } from '@tanstack/react-query';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { MessageSquare, Send, HelpCircle, CheckCircle2 } from 'lucide-react';
-import { format } from 'date-fns';
+import { MessageSquare, Send, HelpCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function UserSupport({ infomarian }) {
@@ -19,7 +17,7 @@ export default function UserSupport({ infomarian }) {
     mutationFn: async ({ recipient, content }) => {
       // Route through the backend so the recipient is validated against
       // registered app users — never send to an arbitrary external address.
-      await base44.functions.invoke('send-notification-email', {
+      await pollee.functions.invoke('send-notification-email', {
         recipients: [recipient],
         subject: `Support from ${infomarian.full_name}`,
         message: content,

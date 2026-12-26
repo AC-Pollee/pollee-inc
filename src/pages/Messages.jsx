@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MessageSquare, Plus, ArrowLeft } from 'lucide-react';
@@ -32,21 +32,21 @@ export default function Messages() {
     });
   };
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => pollee.auth.me() });
   const { data: conversations = [], isLoading } = useQuery({
     queryKey: ['conversations'],
-    queryFn: () => base44.entities.Conversation.list('-last_message_at'),
+    queryFn: () => pollee.entities.Conversation.list('-last_message_at'),
     refetchInterval: 20000
   });
 
   const { data: infomarians = [] } = useQuery({
     queryKey: ['infomarians-list'],
-    queryFn: () => base44.entities.Infomarian.list(),
+    queryFn: () => pollee.entities.Infomarian.list(),
     enabled: !!currentUser
   });
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list(),
+    queryFn: () => pollee.entities.Franchise.list(),
     enabled: !!currentUser
   });
 
@@ -59,7 +59,7 @@ export default function Messages() {
   );
 
   useEffect(() => {
-    const unsub = base44.entities.Conversation.subscribe(() => queryClient.invalidateQueries(['conversations']));
+    const unsub = pollee.entities.Conversation.subscribe(() => queryClient.invalidateQueries(['conversations']));
     return unsub;
   }, [queryClient]);
 

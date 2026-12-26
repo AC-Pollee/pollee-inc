@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -24,7 +24,7 @@ export default function EvidenceManager({ pollId, infomarian }) {
 
   const { data: libraryItems = [] } = useQuery({
     queryKey: ['evidence-library-select', infomarian?.infomarian_id],
-    queryFn: () => base44.entities.ContentLibraryItem.filter({
+    queryFn: () => pollee.entities.ContentLibraryItem.filter({
       infomarian_id: infomarian.infomarian_id,
       moderation_status: 'approved'
     }, '-created_date'),
@@ -34,7 +34,7 @@ export default function EvidenceManager({ pollId, infomarian }) {
   });
 
   const attachEvidence = useMutation({
-    mutationFn: (data) => base44.entities.DiscussionEvidence.create(data),
+    mutationFn: (data) => pollee.entities.DiscussionEvidence.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['discussion-evidence', pollId]);
       setOpen(false);

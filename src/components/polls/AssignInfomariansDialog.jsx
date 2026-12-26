@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Shield, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
+import { Loader2, Shield, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function AssignInfomariansDialog({ poll, open, onOpenChange }) {
@@ -17,7 +17,7 @@ export default function AssignInfomariansDialog({ poll, open, onOpenChange }) {
 
   const { data: infomarians = [], isLoading } = useQuery({
     queryKey: ['infomarians-list'],
-    queryFn: () => base44.entities.Infomarian.list()
+    queryFn: () => pollee.entities.Infomarian.list()
   });
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function AssignInfomariansDialog({ poll, open, onOpenChange }) {
   }, [open, poll]);
 
   const updatePoll = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Poll.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Poll.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['polls']);
       onOpenChange(false);
@@ -40,7 +40,7 @@ export default function AssignInfomariansDialog({ poll, open, onOpenChange }) {
   const runScan = async (infomarianId) => {
     setScanResults(prev => ({ ...prev, [infomarianId]: { loading: true } }));
     try {
-      const res = await base44.functions.invoke('conflict-of-interest-scan', {
+      const res = await pollee.functions.invoke('conflict-of-interest-scan', {
         infomarian_id: infomarianId,
         poll_id: poll.id
       });
@@ -76,7 +76,7 @@ export default function AssignInfomariansDialog({ poll, open, onOpenChange }) {
     });
 
     newlyAssigned.forEach((inf) => {
-      base44.integrations.Core.SendEmail({
+      pollee.integrations.Core.SendEmail({
         to: inf.user_email,
         subject: 'You have been assigned to a new poll',
         html: `<p>Dear ${inf.full_name},</p>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Link2, Image as ImageIcon, Video, FileText, Music, FileType, Trash2, BookOpen, ExternalLink } from 'lucide-react';
@@ -22,7 +22,7 @@ function EvidenceCard({ evidence, canRemove, onRemove }) {
   const { data: signedUrl } = useQuery({
     queryKey: ['signed-url', evidence.file_uri],
     queryFn: async () => {
-      const res = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: evidence.file_uri });
+      const res = await pollee.integrations.Core.CreateFileSignedUrl({ file_uri: evidence.file_uri });
       return res.signed_url;
     },
     enabled: !!evidence.file_uri && ['image', 'video', 'audio', 'pdf'].includes(evidence.content_type),
@@ -101,12 +101,12 @@ export default function EvidenceDisplay({ pollId, canManage }) {
 
   const { data: evidence = [] } = useQuery({
     queryKey: ['discussion-evidence', pollId],
-    queryFn: () => base44.entities.DiscussionEvidence.filter({ poll_id: pollId }, '-created_date'),
+    queryFn: () => pollee.entities.DiscussionEvidence.filter({ poll_id: pollId }, '-created_date'),
     enabled: !!pollId
   });
 
   const removeEvidence = useMutation({
-    mutationFn: (id) => base44.entities.DiscussionEvidence.delete(id),
+    mutationFn: (id) => pollee.entities.DiscussionEvidence.delete(id),
     onSuccess: () => queryClient.invalidateQueries(['discussion-evidence', pollId])
   });
 

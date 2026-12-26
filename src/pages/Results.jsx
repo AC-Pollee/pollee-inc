@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
+import { useTallies } from '@/hooks/useTallies';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from "@/components/ui/button";
@@ -20,29 +21,10 @@ export default function Results() {
   
   const { data: polls = [], isLoading: loadingPolls } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list('-created_date')
+    queryFn: () => pollee.entities.Poll.list('-created_date')
   });
   
-  const { data: votes = [], isLoading: loadingVotes } = useQuery({
-    queryKey: ['votes'],
-    queryFn: () => base44.entities.Vote.list()
-  });
-  
-  const getVoteStats = (pollId) => {
-    const pollVotes = votes.filter(v => v.poll_id === pollId);
-    const verifiedVotes = pollVotes.filter(v => v.status === 'verified');
-    
-    return {
-      total: pollVotes.reduce((sum, vote) => sum + (vote.delegated_votes_count || 1), 0),
-      verified: verifiedVotes.reduce((sum, vote) => sum + (vote.delegated_votes_count || 1), 0),
-      pending: pollVotes.filter(v => v.status === 'pending').reduce((sum, vote) => sum + (vote.delegated_votes_count || 1), 0),
-      transactions: pollVotes.length
-    };
-  };
-  
-  const getPollVotes = (pollId) => {
-    return votes.filter(v => v.poll_id === pollId);
-  };
+  const { tallies, totalFor, isLoading: loadingVotes } = useTallies();
   
   const isLoading = loadingPolls || loadingVotes;
   
@@ -93,7 +75,6 @@ export default function Results() {
         ) : (
           <div className="space-y-6">
             {polls.map((poll, index) => {
-              const stats = getVoteStats(poll.id);
               const isExpanded = expandedPoll === poll.id;
               
               return (
@@ -126,7 +107,7 @@ export default function Results() {
                           <div className="flex items-center gap-4 text-sm text-slate-500">
                             <span className="flex items-center gap-1">
                               <Users className="w-4 h-4" />
-                              {stats.verified} {t('results.verifiedVotes')}
+                              {totalFor(poll.id)} {t('results.verifiedVotes')}
                             </span>
                             {poll.end_date && (
                               <span className="flex items-center gap-1">
@@ -156,26 +137,12 @@ export default function Results() {
                           transition={{ duration: 0.3 }}
                         >
                           <CardContent className="border-t border-slate-100">
-                            <div className="grid md:grid-cols-4 gap-4 mb-6 pt-4">
-                              <div className="bg-indigo-50 rounded-xl p-4 text-center">
-                                <p className="text-2xl font-bold text-indigo-600">{stats.total}</p>
-                                <p className="text-sm text-slate-500">{t('results.totalVotes')}</p>
-                              </div>
-                              <div className="bg-emerald-50 rounded-xl p-4 text-center">
-                                <p className="text-2xl font-bold text-emerald-600">{stats.verified}</p>
-                                <p className="text-sm text-slate-500">{t('results.verified')}</p>
-                              </div>
-                              <div className="bg-amber-50 rounded-xl p-4 text-center">
-                                <p className="text-2xl font-bold text-amber-600">{stats.pending}</p>
-                                <p className="text-sm text-slate-500">{t('results.pending')}</p>
-                              </div>
-                              <div className="bg-slate-50 rounded-xl p-4 text-center">
-                                <p className="text-2xl font-bold text-slate-600">{stats.transactions}</p>
-                                <p className="text-sm text-slate-500">{t('results.transactions')}</p>
-                              </div>
+                            <div className="bg-indigo-50 rounded-xl p-4 text-center mb-6 mt-4">
+                              <p className="text-2xl font-bold text-indigo-600">{totalFor(poll.id)}</p>
+                              <p className="text-sm text-slate-500">{t('results.totalVotes')}</p>
                             </div>
                             
-                            <ResultsChart poll={poll} votes={getPollVotes(poll.id)} />
+                            <ResultsChart poll={poll} tally={tallies[poll.id]} />
                           </CardContent>
                         </motion.div>
                       )}

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -32,14 +32,14 @@ export default function ConstituencySelector({ value, infomarianId, onChange }) 
   const { data: franchises = [], isLoading: franchisesLoading } = useQuery({
     queryKey: ['franchises-active'],
     queryFn: async () => {
-      const all = await base44.entities.Franchise.list();
+      const all = await pollee.entities.Franchise.list();
       return all.filter((f) => f.status === 'active');
     },
   });
 
   const { data: infomarians = [] } = useQuery({
     queryKey: ['infomarians-all'],
-    queryFn: () => base44.entities.Infomarian.list(),
+    queryFn: () => pollee.entities.Infomarian.list(),
   });
 
   // Derive the default constituency from the user's Infomarian's franchise.

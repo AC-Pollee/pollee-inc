@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -41,7 +41,7 @@ export default function ShareToMemberDialog({ open, onOpenChange, comment, pollI
     queryKey: ['search-users', query],
     queryFn: async () => {
       if (!query.trim()) return [];
-      const res = await base44.functions.invoke('search-users', { query: query.trim() });
+      const res = await pollee.functions.invoke('search-users', { query: query.trim() });
       return res.data?.users || [];
     },
     enabled: query.trim().length > 1
@@ -49,7 +49,7 @@ export default function ShareToMemberDialog({ open, onOpenChange, comment, pollI
 
   const share = useMutation({
     mutationFn: async () => {
-      const res = await base44.functions.invoke('share-to-member', {
+      const res = await pollee.functions.invoke('share-to-member', {
         target_user_id: selected.id,
         poll_id: pollId,
         comment_id: comment?.id,

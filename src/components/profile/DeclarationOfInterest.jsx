@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,7 @@ export default function DeclarationOfInterest({ user }) {
     queryKey,
     queryFn: async () => {
       if (!user?.email) return null;
-      const list = await base44.entities.Infomarian.filter({ user_email: user.email });
+      const list = await pollee.entities.Infomarian.filter({ user_email: user.email });
       return list[0] || null;
     },
     enabled: !!user?.email
@@ -36,9 +36,9 @@ export default function DeclarationOfInterest({ user }) {
 
   const save = useMutation({
     mutationFn: async ({ id, value }) => {
-      await base44.entities.Infomarian.update(id, { declaration_of_interest: value });
+      await pollee.entities.Infomarian.update(id, { declaration_of_interest: value });
       // Read back to confirm the value actually persisted
-      const fresh = await base44.entities.Infomarian.get(id);
+      const fresh = await pollee.entities.Infomarian.get(id);
       if ((fresh?.declaration_of_interest || '') !== value) {
         throw new Error('The declaration did not save. Please try again.');
       }

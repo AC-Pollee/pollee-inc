@@ -8,7 +8,7 @@ Pollee is a real-time democratic participation platform. Members vote on polls, 
 
 ## Live App
 
-The app is published at **https://pollee-app.base44.app** (custom domain: **https://pollee-app.org**).
+The app is published at **https://pollee-app.base44.app** (custom domain: **https://pollee-app.org**). That is still the earlier Base44 version.
 
 ---
 
@@ -34,7 +34,42 @@ Most users only need to read the section for their own role, plus the shared "Ev
 
 ## Architecture
 
-Pollee is a thin-client web app (React + Tailwind CSS on Vite) backed by the Base44 platform — authentication, database, integrations, and hosting are all provided by Base44.
+A React app, a small Node server and PostgreSQL. The voting rules sit in `core/`, which depends on nothing and can run on
+other devices: see [docs/05-distribution.md](./docs/05-distribution.md).
+
+| Folder | Contents |
+|---|---|
+| `core/` | Voting rules and signed poll records |
+| `server/` | Sign-in, polls, voting, permissions, database |
+| `src/` | The app |
+| `base44/` | The old server functions, kept for reference until each is moved. Not used by this version |
+
+### Run it locally
+
+Needs Node 22 and PostgreSQL 14 or later.
+
+```sh
+createuser pollee --pwprompt        # password: pollee
+createdb pollee --owner pollee
+npm install
+npm run seed                        # made-up members and polls
+npm run server                      # in one terminal
+npm run dev                         # in another, then open http://localhost:5173
+```
+
+Emails are printed in the server's terminal until `SMTP_URL` is set. `npm test` needs a second database, `pollee_test`.
+
+### Put it on a server
+
+Copy `.env.example`, fill it in with `npm run node:keys`, then `npm run build` and `npm start`, or use the `Dockerfile`.
+Register in the app, then run `npm run make-admin -- you@example.org`.
+
+### Not moved yet
+
+File uploads, translation, direct messages, comment sharing, claps, strikes, poll budgets, conflict-of-interest scan,
+notification emails, social posting, Google sign-in and payments. Those buttons show an error for now.
+
+Before real members join: encrypt stored bank details, or stop collecting them while payments are suspended.
 
 ### Key Concepts
 

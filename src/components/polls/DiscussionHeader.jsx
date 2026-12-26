@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Badge } from "@/components/ui/badge";
 import { Hash, Archive, Shield, UserCircle, MessageCircle, Clock } from 'lucide-react';
 import { format } from 'date-fns';
@@ -12,12 +12,12 @@ export default function DiscussionHeader({ poll, isArchived }) {
   const { title: translatedTitle } = usePollTranslation(poll);
   const { data: infomarians = [] } = useQuery({
     queryKey: ['infomarians-list'],
-    queryFn: () => base44.entities.Infomarian.list()
+    queryFn: () => pollee.entities.Infomarian.list()
   });
 
   const { data: comments = [] } = useQuery({
     queryKey: ['comments', poll?.id],
-    queryFn: () => poll?.id ? base44.entities.Comment.filter({ poll_id: poll.id }) : [],
+    queryFn: () => poll?.id ? pollee.entities.Comment.filter({ poll_id: poll.id }) : [],
     enabled: !!poll?.id
   });
 
@@ -29,7 +29,7 @@ export default function DiscussionHeader({ poll, isArchived }) {
     ? infomarians.find(i => i.infomarian_id === poll.discussion_created_by)
     : null;
 
-  const participantCount = new Set(comments.map(c => c.user_email || c.display_name).filter(Boolean)).size;
+  const participantCount = new Set(comments.map(c => c.created_by_id).filter(Boolean)).size;
 
   return (
     <div className="space-y-4">

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Search, Flag, CheckCircle2, User, MessageSquare, Pencil, Save, X, History, Loader2 } from 'lucide-react';
+import { AlertCircle, Search, Flag, User, MessageSquare, Pencil, Save, X, History, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
@@ -43,7 +43,7 @@ export default function UserManagement({ infomarian }) {
     if (!selectedUser) return;
     setDmLoading(true);
     try {
-      const res = await base44.functions.invoke('start-conversation', { target_user_id: selectedUser.id });
+      const res = await pollee.functions.invoke('start-conversation', { target_user_id: selectedUser.id });
       const conv = res.data?.conversation;
       if (conv) navigate(`/Messages?c=${conv.id}`);
     } catch (e) {
@@ -84,7 +84,7 @@ export default function UserManagement({ infomarian }) {
     if (!selectedUser) return;
     setSavingEdit(true);
     try {
-      const res = await base44.functions.invoke('update-user-record', {
+      const res = await pollee.functions.invoke('update-user-record', {
         target_user_id: selectedUser.id,
         updates: editData,
         reason: editReason
@@ -110,7 +110,7 @@ export default function UserManagement({ infomarian }) {
 
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => pollee.auth.me(),
     retry: false
   });
 
@@ -119,14 +119,14 @@ export default function UserManagement({ infomarian }) {
   const { data: allUsers = [], isLoading: loadingAssigned } = useQuery({
     queryKey: ['directory-users'],
     queryFn: async () => {
-      const res = await base44.functions.invoke('list-users', {});
+      const res = await pollee.functions.invoke('list-users', {});
       return res.data?.users || [];
     }
   });
 
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list()
+    queryFn: () => pollee.entities.Franchise.list()
   });
 
   const assignedUsers = infomarian
@@ -151,7 +151,7 @@ export default function UserManagement({ infomarian }) {
   const selectUserFull = async (u) => {
     setSearchResults([]);
     try {
-      const res = await base44.functions.invoke('search-users', { query: u.email });
+      const res = await pollee.functions.invoke('search-users', { query: u.email });
       const full = res.data?.users?.find((x) => x.id === u.id);
       setSelectedUser(full || u);
     } catch {
@@ -174,7 +174,7 @@ export default function UserManagement({ infomarian }) {
     if (note === null) return;
     setRevokingStrike(strike.date);
     try {
-      const res = await base44.functions.invoke('revoke-strike', {
+      const res = await pollee.functions.invoke('revoke-strike', {
         target_user_id: selectedUser.id,
         strike_date: strike.date,
         reason: note
@@ -182,7 +182,7 @@ export default function UserManagement({ infomarian }) {
       const data = res.data;
       if (data?.ok) {
         // Refresh the selected user's strikes from the server
-        const fresh = await base44.functions.invoke('search-users', { query: selectedUser.email });
+        const fresh = await pollee.functions.invoke('search-users', { query: selectedUser.email });
         const updated = fresh.data?.users?.find(u => u.id === selectedUser.id);
         if (updated) setSelectedUser({ ...selectedUser, ...updated });
         alert(`Strike revoked. ${data.strike_count} strike(s) remaining. Reputation restored to ${data.reputation_score}.`);
@@ -196,7 +196,7 @@ export default function UserManagement({ infomarian }) {
 
   const issueStrike = useMutation({
     mutationFn: async ({ userId, strikeInfo }) => {
-      const user = await base44.entities.User.list();
+      const user = await pollee.entities.User.list();
       const targetUser = user.find(u => u.email === userId || u.id === userId);
       
       if (!targetUser) throw new Error('User not found');
@@ -216,7 +216,7 @@ export default function UserManagement({ infomarian }) {
       // Restrict commenting if 3+ strikes
       const commenting_restricted = updatedStrikes.length >= 3;
 
-      await base44.auth.updateMe({
+      await pollee.auth.updateMe({
         strikes: updatedStrikes,
         commenting_restricted
       });
@@ -236,7 +236,7 @@ export default function UserManagement({ infomarian }) {
     setSearchResults([]);
     setSelectedUser(null);
     try {
-      const res = await base44.functions.invoke('search-users', { query: searchEmail.trim() });
+      const res = await pollee.functions.invoke('search-users', { query: searchEmail.trim() });
       const users = res.data?.users || [];
       setSearchResults(users);
       if (users.length === 0) {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 
 // Shows a live count of members currently active on Pollee. Pings the
 // track-presence backend function on mount and every 45s, which both
@@ -13,7 +13,7 @@ export default function ActiveUsersCounter() {
     let alive = true;
     const ping = async () => {
       try {
-        const res = await base44.functions.invoke('track-presence');
+        const res = await pollee.functions.invoke('track-presence');
         if (alive && res?.data && typeof res.data.active_users === 'number') {
           setCount(res.data.active_users);
         }

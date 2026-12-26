@@ -1,6 +1,6 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -14,23 +14,17 @@ export default function DelegateSearchInput({ excludeUserId, selectedName, selec
   const [highlight, setHighlight] = useState(-1);
   const boxRef = useRef(null);
 
-  const { data: users = [], isLoading } = useQuery({
-    queryKey: ['users-for-delegation'],
-    queryFn: () => base44.entities.User.list()
+  const search = query.trim();
+  const { data: users = [], isFetching: isLoading } = useQuery({
+    queryKey: ['users-for-delegation', search],
+    queryFn: async () => (await pollee.functions.invoke('search-users', { query: search })).data.users,
+    enabled: search.length >= 2 && !selectedId
   });
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return users
-      .filter(u => u.id && u.id !== excludeUserId)
-      .map(u => {
-        const full = `${u.full_name || ''} ${u.last_name || ''}`.trim();
-        return { id: u.id, full, email: u.email || '' };
-      })
-      .filter(u => u.full.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
-      .slice(0, 6);
-  }, [users, query, excludeUserId]);
+  const matches = users
+    .filter(u => u.id !== excludeUserId)
+    .map(u => ({ id: u.id, full: u.name, email: u.email || '' }))
+    .slice(0, 6);
 
   // Close dropdown on outside click
   useEffect(() => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,17 +14,17 @@ export default function MediaModeration({ infomarian }) {
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['mediaComments'],
-    queryFn: () => base44.entities.Comment.list('-created_date'),
+    queryFn: () => pollee.entities.Comment.list('-created_date'),
     refetchInterval: 10000
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
   const updateComment = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Comment.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Comment.update(id, data),
     onSuccess: () => queryClient.invalidateQueries(['mediaComments'])
   });
 

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Send, FileText, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
+import { Plus, Trash2, Send, FileText, AlertCircle, Clock } from 'lucide-react';
 import EvidenceManager from '@/components/polls/EvidenceManager';
 import EvidenceDisplay from '@/components/polls/EvidenceDisplay';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,7 @@ export default function CreatePollPanel({ infomarian, user }) {
 
   const { data: allPolls = [] } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list('-created_date'),
+    queryFn: () => pollee.entities.Poll.list('-created_date'),
   });
 
   // Draft and pending polls created by this user
@@ -41,7 +41,7 @@ export default function CreatePollPanel({ infomarian, user }) {
   const myPending = myPolls.filter((p) => p.moderation_status === 'pending');
 
   const createPoll = useMutation({
-    mutationFn: (data) => base44.entities.Poll.create(data),
+    mutationFn: (data) => pollee.entities.Poll.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['polls']);
       resetForm();
@@ -50,7 +50,7 @@ export default function CreatePollPanel({ infomarian, user }) {
   });
 
   const updatePoll = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Poll.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Poll.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['polls']);
       resetForm();

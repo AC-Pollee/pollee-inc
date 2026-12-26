@@ -1,6 +1,6 @@
 import React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ export default function ClapButton({ comment, currentUser, claps = [], disabled 
 
   const clap = useMutation({
     mutationFn: async () => {
-      await base44.entities.Clap.create({
+      await pollee.entities.Clap.create({
         comment_id: comment.id,
         poll_id: comment.poll_id,
         clapper_user_id: currentUser.id,
@@ -26,7 +26,7 @@ export default function ClapButton({ comment, currentUser, claps = [], disabled 
       });
       // Award +1 reputation to the comment author (service-role, works for any clapper)
       try {
-        await base44.functions.invoke('award-clap-point', { comment_id: comment.id });
+        await pollee.functions.invoke('award-clap-point', { comment_id: comment.id });
       } catch (e) {
         // reputation award is best-effort; the clap itself still recorded
       }

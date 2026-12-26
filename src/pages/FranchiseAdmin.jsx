@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export default function FranchiseAdmin() {
   
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me()
+    queryFn: () => pollee.auth.me()
   });
   
   const isSuperAdmin = currentUser?.email === 'ac@acproductiondesign.com';
@@ -68,7 +68,7 @@ export default function FranchiseAdmin() {
     queryKey: ['all-users'],
     queryFn: async () => {
       try {
-        return await base44.entities.User.list();
+        return await pollee.entities.User.list();
       } catch {
         return [];
       }
@@ -77,16 +77,16 @@ export default function FranchiseAdmin() {
 
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list('-created_date')
+    queryFn: () => pollee.entities.Franchise.list('-created_date')
   });
 
   const { data: infomarians = [] } = useQuery({
     queryKey: ['infomarians'],
-    queryFn: () => base44.entities.Infomarian.list('-created_date')
+    queryFn: () => pollee.entities.Infomarian.list('-created_date')
   });
 
   const createFranchise = useMutation({
-    mutationFn: (data) => base44.entities.Franchise.create(data),
+    mutationFn: (data) => pollee.entities.Franchise.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['franchises']);
       setFranchiseData({
@@ -101,13 +101,13 @@ export default function FranchiseAdmin() {
   });
 
   const createInfomarian = useMutation({
-    mutationFn: (data) => base44.entities.Infomarian.create(data),
+    mutationFn: (data) => pollee.entities.Infomarian.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['infomarians']);
       // Send an automatic alert email to the newly selected Infomarian
       const franchise = franchises.find(f => f.id === infomarianData.franchise_id);
       const franchiseName = franchise?.franchise_name || infomarianData.franchise_id;
-      base44.integrations.Core.SendEmail({
+      pollee.integrations.Core.SendEmail({
         to: infomarianData.user_email,
         subject: 'You have been selected as an Infomarian',
         html: `<p>Dear ${infomarianData.full_name},</p>
@@ -133,7 +133,7 @@ export default function FranchiseAdmin() {
 
   const updateUserRecord = useMutation({
     mutationFn: async ({ userId, userData }) => {
-      return await base44.entities.User.update(userId, userData);
+      return await pollee.entities.User.update(userId, userData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['all-users']);
@@ -141,12 +141,12 @@ export default function FranchiseAdmin() {
   });
 
   const deleteFranchise = useMutation({
-    mutationFn: (id) => base44.entities.Franchise.delete(id),
+    mutationFn: (id) => pollee.entities.Franchise.delete(id),
     onSuccess: () => queryClient.invalidateQueries(['franchises'])
   });
 
   const updateFranchise = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Franchise.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Franchise.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['franchises']);
       setEditingFranchise(null);
@@ -157,7 +157,7 @@ export default function FranchiseAdmin() {
   const [editingInfomarian, setEditingInfomarian] = useState(null);
 
   const deleteInfomarian = useMutation({
-    mutationFn: (id) => base44.entities.Infomarian.delete(id),
+    mutationFn: (id) => pollee.entities.Infomarian.delete(id),
     onSuccess: () => queryClient.invalidateQueries(['infomarians'])
   });
 
@@ -330,7 +330,7 @@ export default function FranchiseAdmin() {
     }
     setUploadingBio(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      const { file_url } = await pollee.integrations.Core.UploadPublicFile({ file });
       setInfomarianData({ ...infomarianData, bio_pdf_url: file_url });
     } catch (err) {
       alert('Failed to upload PDF. Please try again.');

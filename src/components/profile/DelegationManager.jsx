@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Plus, Trash2, CheckCircle2, Clock, XCircle, AlertCircle } from 'lucide-react';
+import { Users, Plus, Trash2, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import DelegateSearchInput from '@/components/profile/DelegateSearchInput';
@@ -26,23 +24,23 @@ export default function DelegationManager({ user }) {
 
   const { data: delegations = [] } = useQuery({
     queryKey: ['delegations', user?.id],
-    queryFn: () => base44.entities.Delegation.filter({ delegator_user_id: user.id }),
+    queryFn: () => pollee.entities.Delegation.filter({ delegator_user_id: user.id }),
     enabled: !!user?.id
   });
 
   const { data: receivedDelegations = [] } = useQuery({
     queryKey: ['received-delegations', user?.id],
-    queryFn: () => base44.entities.Delegation.filter({ delegate_user_id: user.id }),
+    queryFn: () => pollee.entities.Delegation.filter({ delegate_user_id: user.id }),
     enabled: !!user?.id
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls-active'],
-    queryFn: () => base44.entities.Poll.filter({ status: 'active' })
+    queryFn: () => pollee.entities.Poll.filter({ status: 'active' })
   });
 
   const createDelegation = useMutation({
-    mutationFn: (data) => base44.entities.Delegation.create(data),
+    mutationFn: (data) => pollee.entities.Delegation.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['delegations']);
       setShowForm(false);
@@ -51,7 +49,7 @@ export default function DelegationManager({ user }) {
   });
 
   const updateDelegation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Delegation.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Delegation.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['delegations']);
       queryClient.invalidateQueries(['received-delegations']);
@@ -59,7 +57,7 @@ export default function DelegationManager({ user }) {
   });
 
   const deleteDelegation = useMutation({
-    mutationFn: (id) => base44.entities.Delegation.delete(id),
+    mutationFn: (id) => pollee.entities.Delegation.delete(id),
     onSuccess: () => queryClient.invalidateQueries(['delegations'])
   });
 

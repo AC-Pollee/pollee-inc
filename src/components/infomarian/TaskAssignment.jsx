@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,13 +27,13 @@ export default function TaskAssignment({ infomarian }) {
 
   const { data: infomarians = [] } = useQuery({
     queryKey: ['allInfomarians'],
-    queryFn: () => base44.entities.Infomarian.list()
+    queryFn: () => pollee.entities.Infomarian.list()
   });
 
   const { data: myTasks = [] } = useQuery({
     queryKey: ['myTasks', infomarian.infomarian_id],
     queryFn: async () => {
-      const tasks = await base44.entities.InfomarianTask.list('-created_date');
+      const tasks = await pollee.entities.InfomarianTask.list('-created_date');
       return tasks.filter(t => t.assigned_to_id === infomarian.infomarian_id);
     }
   });
@@ -41,13 +41,13 @@ export default function TaskAssignment({ infomarian }) {
   const { data: assignedByMe = [] } = useQuery({
     queryKey: ['assignedByMe', infomarian.infomarian_id],
     queryFn: async () => {
-      const tasks = await base44.entities.InfomarianTask.list('-created_date');
+      const tasks = await pollee.entities.InfomarianTask.list('-created_date');
       return tasks.filter(t => t.assigned_by_id === infomarian.infomarian_id);
     }
   });
 
   const createTask = useMutation({
-    mutationFn: (data) => base44.entities.InfomarianTask.create(data),
+    mutationFn: (data) => pollee.entities.InfomarianTask.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['myTasks']);
       queryClient.invalidateQueries(['assignedByMe']);
@@ -63,7 +63,7 @@ export default function TaskAssignment({ infomarian }) {
   });
 
   const updateTaskStatus = useMutation({
-    mutationFn: ({ id, status }) => base44.entities.InfomarianTask.update(id, { status }),
+    mutationFn: ({ id, status }) => pollee.entities.InfomarianTask.update(id, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries(['myTasks']);
       queryClient.invalidateQueries(['assignedByMe']);

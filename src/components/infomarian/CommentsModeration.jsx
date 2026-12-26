@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CheckCircle2, XCircle, Flag, Edit2, Trash2, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
@@ -21,22 +21,22 @@ export default function CommentsModeration({ infomarian }) {
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['commentsToModerate'],
-    queryFn: () => base44.entities.Comment.list('-created_date'),
+    queryFn: () => pollee.entities.Comment.list('-created_date'),
     refetchInterval: 10000 // Refetch every 10 seconds for near real-time updates
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list()
+    queryFn: () => pollee.entities.User.list()
   });
 
   const updateComment = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Comment.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Comment.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['commentsToModerate']);
       queryClient.invalidateQueries(['comments']);
@@ -47,7 +47,7 @@ export default function CommentsModeration({ infomarian }) {
   });
 
   const deleteComment = useMutation({
-    mutationFn: (id) => base44.entities.Comment.delete(id),
+    mutationFn: (id) => pollee.entities.Comment.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries(['commentsToModerate']);
       queryClient.invalidateQueries(['comments']);
@@ -55,7 +55,7 @@ export default function CommentsModeration({ infomarian }) {
   });
 
   const updateUser = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.User.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.User.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['users']);
     }

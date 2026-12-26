@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,18 +20,18 @@ export default function ModerationQueue({ infomarian }) {
 
   const { data: comments = [], isLoading } = useQuery({
     queryKey: ['moderationQueue'],
-    queryFn: () => base44.entities.Comment.list('-created_date'),
+    queryFn: () => pollee.entities.Comment.list('-created_date'),
     refetchInterval: 5000
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
   const { data: users = [] } = useQuery({
     queryKey: ['users'],
-    queryFn: () => base44.entities.User.list()
+    queryFn: () => pollee.entities.User.list()
   });
 
   const pendingComments = comments.filter(c => c.moderation_status === 'pending');

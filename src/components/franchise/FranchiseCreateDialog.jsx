@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
 } from "@/components/ui/dialog";
@@ -24,7 +24,7 @@ export default function FranchiseCreateDialog({ open, onOpenChange }) {
   });
 
   const createFranchise = useMutation({
-    mutationFn: (data) => base44.entities.Franchise.create(data),
+    mutationFn: (data) => pollee.entities.Franchise.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries(['franchises']);
       onOpenChange(false);

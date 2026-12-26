@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,23 +10,17 @@ import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
-export default function VoteHistory({ userId, voterEmail }) {
+export default function VoteHistory({ userId }) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const { data: votes = [], isLoading } = useQuery({
     queryKey: ['vote-history', userId],
-    queryFn: async () => {
-      const allVotes = await base44.entities.Vote.list('-created_date');
-      return allVotes.filter(v => 
-        v.voter_id === userId || v.created_by === voterEmail
-      );
-    },
-    enabled: !!(userId || voterEmail)
+    queryFn: () => pollee.votes.mine()
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
   const getPollTitle = (pollId) => {
@@ -157,7 +151,7 @@ export default function VoteHistory({ userId, voterEmail }) {
                         {hasChanges && (
                           <Badge className="bg-blue-50 text-blue-700 border-blue-200 border">
                             <RefreshCw className="w-3 h-3 mr-1" />
-                            {pollVotes.length} changes
+                            {pollVotes.length - 1} changes
                           </Badge>
                         )}
                       </div>
@@ -176,10 +170,6 @@ export default function VoteHistory({ userId, voterEmail }) {
                       <span className="text-slate-600">{t('voteHistory.votesCast')}</span>
                       <span className="font-semibold text-slate-900">{latestVote.delegated_votes_count || 1}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-600">{t('voteHistory.amount')}</span>
-                      <span className="font-semibold text-slate-900">${latestVote.transaction_amount?.toFixed(2) || '0.00'}</span>
-                    </div>
                   </div>
 
                   {hasChanges && (
@@ -194,7 +184,7 @@ export default function VoteHistory({ userId, voterEmail }) {
                               <div>
                                 <p className="font-medium text-slate-700">{vote.option_label}</p>
                                 <p className="text-xs text-slate-500">
-                                  {format(new Date(vote.created_date), 'MMM d, yyyy h:mm a')}
+                                  {format(new Date(vote.created_date), 'MMM d, yyyy')}
                                 </p>
                               </div>
                               <Badge className={`${getStatusColor(vote.status)} border text-xs`}>

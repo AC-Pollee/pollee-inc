@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,19 +19,19 @@ export default function PollModeration({ infomarian }) {
 
   const { data: polls = [], isLoading } = useQuery({
     queryKey: ['polls-moderation'],
-    queryFn: () => base44.entities.Poll.list('-created_date')
+    queryFn: () => pollee.entities.Poll.list('-created_date')
   });
 
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list()
+    queryFn: () => pollee.entities.Franchise.list()
   });
 
   const updatePoll = useMutation({
     mutationFn: async ({ id, data }) => {
-      await base44.entities.Poll.update(id, data);
+      await pollee.entities.Poll.update(id, data);
       if (data.moderation_status === 'approved') {
-        try { await base44.functions.invoke('award-poll-approval', { poll_id: id }); } catch (e) {}
+        try { await pollee.functions.invoke('award-poll-approval', { poll_id: id }); } catch (e) {}
       }
     },
     onSuccess: () => {

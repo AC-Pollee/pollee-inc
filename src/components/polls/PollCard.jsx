@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ export default function PollCard({ poll, voteCount }) {
   const { data: comments = [] } = useQuery({
     queryKey: ['poll-comments', poll.id],
     queryFn: async () => {
-      const allComments = await base44.entities.Comment.list();
+      const allComments = await pollee.entities.Comment.list();
       return allComments.filter(c => c.poll_id === poll.id && c.moderation_status === 'approved');
     }
   });

@@ -5,13 +5,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { usePollTranslation } from '@/hooks/usePollTranslation';
 
-export default function TransactionForm({ pollId, pollOptions, onSubmit, currentUser, poll, franchise }) {
+export default function TransactionForm({ pollId, pollOptions, onSubmit, currentUser, poll }) {
   const { t } = useTranslation();
   const { options: translatedOptions } = usePollTranslation(poll);
   const optionLabel = (id, fallback) => translatedOptions.find(o => o.id === id)?.label || fallback;
@@ -24,21 +24,19 @@ export default function TransactionForm({ pollId, pollOptions, onSubmit, current
     queryKey: ['user-votes', currentUser?.id, pollId],
     queryFn: async () => {
       if (!currentUser?.id || !pollId) return [];
-      const votes = await base44.entities.Vote.filter({ poll_id: pollId });
-      return votes.filter(v => v.voter_id === currentUser.voter_id || v.created_by === currentUser.email)
-        .sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
+      return pollee.votes.mine(pollId);
     },
     enabled: !!currentUser?.id && !!pollId
   });
 
-  const hasVotedBefore = existingVotes.length > 0;
-  const lastVote = hasVotedBefore ? existingVotes[0] : null;
+  const lastVote = existingVotes.find(v => v.counted) || null;
+  const hasVotedBefore = !!lastVote;
 
   const { data: availableDelegations = [] } = useQuery({
     queryKey: ['available-delegations', currentUser?.id, pollId],
     queryFn: async () => {
       if (!currentUser?.id) return [];
-      const allDelegations = await base44.entities.Delegation.filter({
+      const allDelegations = await pollee.entities.Delegation.filter({
         delegate_user_id: currentUser.id,
         status: 'verified'
       });
@@ -56,27 +54,10 @@ export default function TransactionForm({ pollId, pollOptions, onSubmit, current
     const option = pollOptions.find(o => o.id === selectedChoice);
     if (!option) return;
 
-    // Bind the chosen option to the constituency's Yes / No / RTS account by position.
-    // Option 1 -> Yes, Option 2 -> No, Option 3 (RTS) -> RTS.
-    const optionIndex = pollOptions.findIndex(o => o.id === selectedChoice);
-    const bindings = ['yes', 'no', 'rts'];
-    const accountBinding = bindings[optionIndex] || 'rts';
-    const accountFields = {
-      yes: { bsb: franchise?.yes_account_bsb, number: franchise?.yes_account_number },
-      no: { bsb: franchise?.no_account_bsb, number: franchise?.no_account_number },
-      rts: { bsb: franchise?.rts_account_bsb, number: franchise?.rts_account_number }
-    };
-    const destination = accountFields[accountBinding] || {};
-
     onSubmit({
       poll_id: pollId,
       poll_item_id: option.id,
-      option_label: option.label,
-      carrying_delegation: carryingDelegation,
-      delegation_ids: selectedDelegations.map(d => d.id),
-      account_binding: accountBinding,
-      destination_account_bsb: destination.bsb || '',
-      destination_account_number: destination.number || ''
+      delegation_ids: selectedDelegations.map(d => d.id)
     });
   };
 

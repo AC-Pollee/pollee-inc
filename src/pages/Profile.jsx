@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,7 +61,7 @@ export default function Profile() {
   const { data: user, isLoading } = useQuery({
     queryKey: ['currentUser'],
     queryFn: async () => {
-      const userData = await base44.auth.me();
+      const userData = await pollee.auth.me();
       return userData;
     }
   });
@@ -90,7 +90,7 @@ export default function Profile() {
 
   const updateProfile = useMutation({
     mutationFn: async (data) => {
-      await base44.auth.updateMe(data);
+      await pollee.auth.updateMe(data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['currentUser']);
@@ -142,19 +142,9 @@ export default function Profile() {
   const isAccountValidated = VALIDATION_DEPOSIT_SUSPENDED || isSuperAdmin || user?.account_validated || false;
   const validationInitiatedState = user?.validation_initiated || false;
 
-  // Auto-validate users while the deposit requirement is suspended, so they get a
-  // voter ID and are treated as validated members app-wide without making a deposit.
-  useEffect(() => {
-    if (!VALIDATION_DEPOSIT_SUSPENDED || !user || isSuperAdmin || user.account_validated) return;
-    const voterId = `V${Date.now()}${Math.floor(Math.random() * 10000)}`;
-    base44.auth.updateMe({ account_validated: true, voter_id: voterId }).then(() => {
-      queryClient.invalidateQueries(['currentUser']);
-    });
-  }, [user, isSuperAdmin, queryClient]);
-
   const handleInitiateValidation = async () => {
     // Mark that user has made the 0.55 AUD deposit
-    await base44.auth.updateMe({ validation_initiated: true });
+    await pollee.auth.updateMe({ validation_initiated: true });
     queryClient.invalidateQueries(['currentUser']);
     setValidationInitiated(true);
     setValidationError('');
@@ -173,7 +163,7 @@ export default function Profile() {
       // Generate unique voter ID (timestamp + random)
       const voterId = `V${Date.now()}${Math.floor(Math.random() * 10000)}`;
       
-      await base44.auth.updateMe({ 
+      await pollee.auth.updateMe({ 
         account_validated: true,
         voter_id: voterId
       });

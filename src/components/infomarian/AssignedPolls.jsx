@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
+import { useTallies } from '@/hooks/useTallies';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,7 +22,7 @@ export default function AssignedPolls({ infomarian }) {
   const { data: polls = [], isLoading } = useQuery({
     queryKey: ['assignedPolls', infomarian.id],
     queryFn: async () => {
-      const allPolls = await base44.entities.Poll.list('-created_date');
+      const allPolls = await pollee.entities.Poll.list('-created_date');
       // Filter polls assigned to this infomarian or matching their moderation level
       return allPolls.filter(poll => 
         poll.assigned_infomarians?.includes(infomarian.id) ||
@@ -31,21 +32,17 @@ export default function AssignedPolls({ infomarian }) {
     }
   });
 
-  const { data: votes = [] } = useQuery({
-    queryKey: ['votes'],
-    queryFn: () => base44.entities.Vote.list()
-  });
+  const { totalFor } = useTallies();
 
   const { data: comments = [] } = useQuery({
     queryKey: ['comments'],
-    queryFn: () => base44.entities.Comment.list()
+    queryFn: () => pollee.entities.Comment.list()
   });
 
   const getStats = (pollId) => {
-    const pollVotes = votes.filter(v => v.poll_id === pollId && v.status === 'verified');
     const pollComments = comments.filter(c => c.poll_id === pollId);
     return {
-      votes: pollVotes.reduce((sum, v) => sum + (v.delegated_votes_count || 1), 0),
+      votes: totalFor(pollId),
       comments: pollComments.length
     };
   };

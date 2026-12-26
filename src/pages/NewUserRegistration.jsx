@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +36,7 @@ export default function NewUserRegistration() {
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me()
+    queryFn: () => pollee.auth.me()
   });
 
   // A returning user who has already filled in their profile but hasn't
@@ -51,19 +51,19 @@ export default function NewUserRegistration() {
   const { data: franchises = [] } = useQuery({
     queryKey: ['activeFranchises'],
     queryFn: async () => {
-      const all = await base44.entities.Franchise.list();
+      const all = await pollee.entities.Franchise.list();
       return all.filter(f => f.status === 'active');
     }
   });
 
   const { data: allInfomarians = [] } = useQuery({
     queryKey: ['allInfomarians'],
-    queryFn: () => base44.entities.Infomarian.list()
+    queryFn: () => pollee.entities.Infomarian.list()
   });
 
   const register = useMutation({
     mutationFn: async (data) => {
-      await base44.auth.updateMe(data);
+      await pollee.auth.updateMe(data);
       // Notify this constituency's Infomarians that a new constituent has
       // registered. This is a notification only — a supporting Infomarian is
       // assigned to the user by the constituency administrator or above, not
@@ -74,7 +74,7 @@ export default function NewUserRegistration() {
       if (constituencyInfomarians.length > 0) {
         const constituentName = `${data.first_name} ${data.last_name}`.trim();
         const description = `New constituent ${constituentName} (${user?.email}) has registered and selected your constituency. A supporting Infomarian will be assigned to their account by the constituency administrator.`;
-        await base44.entities.InfomarianTask.bulkCreate(
+        await pollee.entities.InfomarianTask.bulkCreate(
           constituencyInfomarians.map(i => ({
             assigned_to_id: i.infomarian_id,
             assigned_to_name: i.full_name,
@@ -95,7 +95,7 @@ export default function NewUserRegistration() {
       queryClient.invalidateQueries(['currentUser']);
       try {
         setCodeSending(true);
-        await base44.functions.invoke('member-confirmation', { action: 'send' });
+        await pollee.functions.invoke('member-confirmation', { action: 'send' });
       } catch (e) {
         // code send failed; user can resend
       } finally {
@@ -130,7 +130,7 @@ export default function NewUserRegistration() {
     setConfirmError('');
     setConfirming(true);
     try {
-      const res = await base44.functions.invoke('member-confirmation', { action: 'verify', code: codeInput });
+      const res = await pollee.functions.invoke('member-confirmation', { action: 'verify', code: codeInput });
       if (res.data?.verified) {
         await queryClient.refetchQueries({ queryKey: ['currentUser'] });
         navigate('/Profile');
@@ -146,7 +146,7 @@ export default function NewUserRegistration() {
     setConfirmError('');
     setCodeSending(true);
     try {
-      await base44.functions.invoke('member-confirmation', { action: 'send' });
+      await pollee.functions.invoke('member-confirmation', { action: 'send' });
     } catch (e) {
       setConfirmError('Could not resend code. Please try again.');
     } finally {

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
+import { useTallies } from '@/hooks/useTallies';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Building2, Users, Vote, BarChart3, UserPlus, Shield } from 'lucide-react';
+import { Building2, Users, Vote, BarChart3, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import ConstituencyHelp from '@/components/help/ConstituencyHelp';
@@ -20,28 +21,25 @@ export default function FranchiseManagerDashboard() {
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me()
+    queryFn: () => pollee.auth.me()
   });
 
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list()
+    queryFn: () => pollee.entities.Franchise.list()
   });
 
   const { data: infomarians = [] } = useQuery({
     queryKey: ['infomarians'],
-    queryFn: () => base44.entities.Infomarian.list()
+    queryFn: () => pollee.entities.Infomarian.list()
   });
 
   const { data: polls = [] } = useQuery({
     queryKey: ['polls'],
-    queryFn: () => base44.entities.Poll.list()
+    queryFn: () => pollee.entities.Poll.list()
   });
 
-  const { data: votes = [] } = useQuery({
-    queryKey: ['votes'],
-    queryFn: () => base44.entities.Vote.list()
-  });
+  const { totalFor } = useTallies();
 
   // Find franchise for this user
   const myFranchise = franchises.find(f => f.owner_email === user?.email);
@@ -272,7 +270,7 @@ export default function FranchiseManagerDashboard() {
                       <div key={poll.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
                         <div>
                           <p className="font-semibold text-slate-900">{poll.title}</p>
-                          <p className="text-sm text-slate-500">{poll.poll_level} • {votes.filter(v => v.poll_id === poll.id && v.status === 'verified').reduce((sum, v) => sum + (v.delegated_votes_count || 1), 0)} votes</p>
+                          <p className="text-sm text-slate-500">{poll.poll_level} • {totalFor(poll.id)} votes</p>
                         </div>
                         <Badge className={poll.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}>
                           {poll.status}

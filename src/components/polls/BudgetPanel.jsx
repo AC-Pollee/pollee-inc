@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -136,19 +136,19 @@ export default function BudgetPanel({ poll, open, onOpenChange }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const editorBoxRef = useRef(null);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => pollee.auth.me() });
   const { data: infomarian } = useQuery({
     queryKey: ['myInfomarian'],
     queryFn: async () => {
       if (!user?.email) return null;
-      const list = await base44.entities.Infomarian.list();
+      const list = await pollee.entities.Infomarian.list();
       return list.find((i) => i.user_email === user.email) || null;
     },
     enabled: !!user?.email,
   });
   const { data: allUsers = [] } = useQuery({
     queryKey: ['users-for-budget-editors'],
-    queryFn: () => base44.entities.User.list(),
+    queryFn: () => pollee.entities.User.list(),
   });
 
   const canManage =
@@ -189,7 +189,7 @@ export default function BudgetPanel({ poll, open, onOpenChange }) {
   const call = async (payload, successMsg) => {
     setBusy(true);
     try {
-      const res = await base44.functions.invoke('manage-poll-budget', payload);
+      const res = await pollee.functions.invoke('manage-poll-budget', payload);
       if (res?.data?.error) throw new Error(res.data.error);
       if (successMsg) toast({ title: successMsg });
       queryClient.invalidateQueries({ queryKey: ['polls'] });

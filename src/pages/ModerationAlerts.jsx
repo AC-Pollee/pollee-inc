@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { pollee } from '@/api/client';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,11 +30,11 @@ export default function ModerationAlerts() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState('comments');
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
-  const { data: infomarians = [] } = useQuery({ queryKey: ['infomarians'], queryFn: () => base44.entities.Infomarian.list() });
-  const { data: franchises = [] } = useQuery({ queryKey: ['franchises'], queryFn: () => base44.entities.Franchise.list() });
-  const { data: polls = [] } = useQuery({ queryKey: ['polls'], queryFn: () => base44.entities.Poll.list('-created_date') });
-  const { data: comments = [] } = useQuery({ queryKey: ['comments-all'], queryFn: () => base44.entities.Comment.list('-created_date') });
+  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => pollee.auth.me() });
+  const { data: infomarians = [] } = useQuery({ queryKey: ['infomarians'], queryFn: () => pollee.entities.Infomarian.list() });
+  const { data: franchises = [] } = useQuery({ queryKey: ['franchises'], queryFn: () => pollee.entities.Franchise.list() });
+  const { data: polls = [] } = useQuery({ queryKey: ['polls'], queryFn: () => pollee.entities.Poll.list('-created_date') });
+  const { data: comments = [] } = useQuery({ queryKey: ['comments-all'], queryFn: () => pollee.entities.Comment.list('-created_date') });
 
   const isSuperAdmin = user?.email === 'ac@acproductiondesign.com';
   const myInfomarian = infomarians.find(i => i.user_email === user?.email);
@@ -66,19 +66,19 @@ export default function ModerationAlerts() {
   const moderatorId = myInfomarian?.infomarian_id || user?.email;
 
   const updatePoll = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Poll.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Poll.update(id, data),
     onSuccess: () => queryClient.invalidateQueries(['polls'])
   });
   const deletePoll = useMutation({
-    mutationFn: (id) => base44.entities.Poll.delete(id),
+    mutationFn: (id) => pollee.entities.Poll.delete(id),
     onSuccess: () => queryClient.invalidateQueries(['polls'])
   });
   const updateComment = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Comment.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Comment.update(id, data),
     onSuccess: () => queryClient.invalidateQueries(['comments-all'])
   });
   const deleteComment = useMutation({
-    mutationFn: (id) => base44.entities.Comment.delete(id),
+    mutationFn: (id) => pollee.entities.Comment.delete(id),
     onSuccess: () => queryClient.invalidateQueries(['comments-all'])
   });
 
@@ -108,7 +108,7 @@ export default function ModerationAlerts() {
     const reason = prompt('Reason for striking this comment:');
     if (!reason) return;
     try {
-      const res = await base44.functions.invoke('issue-strike', {
+      const res = await pollee.functions.invoke('issue-strike', {
         target_type: 'comment',
         target_id: c.id,
         reason

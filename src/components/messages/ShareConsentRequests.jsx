@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Check, X, MessageSquare, Share2, Loader2 } from 'lucide-react';
@@ -21,7 +21,7 @@ export default function ShareConsentRequests({ currentUser, onSelectConversation
     queryKey: ['share-consent-requests'],
     queryFn: async () => {
       if (!currentUser?.id) return [];
-      const all = await base44.entities.ShareRequest.list('-created_date');
+      const all = await pollee.entities.ShareRequest.list('-created_date');
       return all.filter(r => r.commenter_id === currentUser.id && r.status === 'pending');
     },
     enabled: !!currentUser?.id,
@@ -30,7 +30,7 @@ export default function ShareConsentRequests({ currentUser, onSelectConversation
 
   const respond = useMutation({
     mutationFn: async ({ id, decision }) => {
-      const res = await base44.functions.invoke('respond-share-request', { share_request_id: id, decision });
+      const res = await pollee.functions.invoke('respond-share-request', { share_request_id: id, decision });
       if (res.data?.error) throw new Error(res.data.error);
       return res.data;
     },

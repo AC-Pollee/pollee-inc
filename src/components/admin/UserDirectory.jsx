@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -34,14 +34,14 @@ export default function UserDirectory() {
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['directory-users'],
     queryFn: async () => {
-      const res = await base44.functions.invoke('list-users', {});
+      const res = await pollee.functions.invoke('list-users', {});
       return res.data?.users || [];
     }
   });
 
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list()
+    queryFn: () => pollee.entities.Franchise.list()
   });
 
   const franchiseName = (id) => {

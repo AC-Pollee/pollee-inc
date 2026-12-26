@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { FileIcon, Download, Loader2 } from 'lucide-react';
 
 function fmtSize(bytes) {
@@ -16,7 +16,7 @@ export default function AttachmentLink({ attachment, mine }) {
     if (!attachment?.file_uri) return;
     setLoading(true);
     try {
-      const res = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: attachment.file_uri });
+      const res = await pollee.integrations.Core.CreateFileSignedUrl({ file_uri: attachment.file_uri });
       if (!res?.signed_url) return;
       // Fetch as a blob and trigger a real download (browsers otherwise open/play inline)
       const resp = await fetch(res.signed_url);

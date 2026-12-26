@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { MessageCircle, Reply, Flag, Trash2, CheckCircle2, XCircle, AlertTriangle, Edit2, Send, Archive, Lock, Share2 } from 'lucide-react';
+import { MessageCircle, Reply, Flag, Trash2, CheckCircle2, XCircle, Edit2, Send, Archive, Lock, Share2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 import DiscussionHeader from './DiscussionHeader';
@@ -43,7 +43,7 @@ export default function PollDiscussion({ pollId, currentUser, userAge, isClosed 
     queryKey: ['my-infomarian', currentUser?.email],
     queryFn: async () => {
       if (!currentUser?.email) return null;
-      const infomarians = await base44.entities.Infomarian.list();
+      const infomarians = await pollee.entities.Infomarian.list();
       return infomarians.find(i => i.user_email === currentUser.email);
     },
     enabled: !!currentUser?.email
@@ -84,20 +84,20 @@ export default function PollDiscussion({ pollId, currentUser, userAge, isClosed 
 
   const { data: comments = [] } = useQuery({
     queryKey: ['comments', pollId],
-    queryFn: () => base44.entities.Comment.filter({ poll_id: pollId }, '-created_date'),
+    queryFn: () => pollee.entities.Comment.filter({ poll_id: pollId }, '-created_date'),
     enabled: !!pollId
   });
 
   const { data: claps = [] } = useQuery({
     queryKey: ['claps', pollId],
-    queryFn: () => base44.entities.Clap.filter({ poll_id: pollId }),
+    queryFn: () => pollee.entities.Clap.filter({ poll_id: pollId }),
     enabled: !!pollId
   });
 
   const clapsForComment = (commentId) => claps.filter(c => c.comment_id === commentId);
 
   const addComment = useMutation({
-    mutationFn: (data) => base44.functions.invoke('post-comment', data).then(res => res.data?.comment || res.comment),
+    mutationFn: (data) => pollee.functions.invoke('post-comment', data).then(res => res.data?.comment || res.comment),
     onSuccess: (comment) => {
       queryClient.invalidateQueries(['comments', pollId]);
       queryClient.invalidateQueries(['poll-comments', pollId]);
@@ -120,7 +120,7 @@ export default function PollDiscussion({ pollId, currentUser, userAge, isClosed 
   });
 
   const updateComment = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.Comment.update(id, data),
+    mutationFn: ({ id, data }) => pollee.entities.Comment.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['comments', pollId]);
       queryClient.invalidateQueries(['poll-comments', pollId]);
@@ -129,7 +129,7 @@ export default function PollDiscussion({ pollId, currentUser, userAge, isClosed 
   });
 
   const deleteComment = useMutation({
-    mutationFn: (id) => base44.entities.Comment.delete(id),
+    mutationFn: (id) => pollee.entities.Comment.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries(['comments', pollId]);
       queryClient.invalidateQueries(['poll-comments', pollId]);

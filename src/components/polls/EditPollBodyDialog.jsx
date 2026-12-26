@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -31,7 +31,7 @@ export default function EditPollBodyDialog({ poll, open, onOpenChange }) {
         if (i === 1) return { ...o, label: option2.trim() };
         return o;
       });
-      return base44.entities.Poll.update(poll.id, {
+      return pollee.entities.Poll.update(poll.id, {
         description: body.trim(),
         options: updatedOptions
       });

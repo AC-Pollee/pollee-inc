@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -49,18 +48,18 @@ export default function IncidentReport() {
 
   const { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: () => pollee.auth.me(),
     retry: false,
   });
 
   const { data: infomarians = [] } = useQuery({
     queryKey: ['infomariansActive'],
-    queryFn: () => base44.entities.Infomarian.filter({ status: 'active' }),
+    queryFn: () => pollee.entities.Infomarian.filter({ status: 'active' }),
   });
 
   const { data: franchises = [] } = useQuery({
     queryKey: ['franchises'],
-    queryFn: () => base44.entities.Franchise.list(),
+    queryFn: () => pollee.entities.Franchise.list(),
   });
 
   const isBoard = currentUser?.email === BOARD_EMAIL || currentUser?.role === 'admin';
@@ -71,7 +70,7 @@ export default function IncidentReport() {
 
   const { data: allReports = [] } = useQuery({
     queryKey: ['incidentReports'],
-    queryFn: () => base44.entities.IncidentReport.list('-created_date'),
+    queryFn: () => pollee.entities.IncidentReport.list('-created_date'),
   });
 
   const myReports = allReports.filter(r => r.reporter_email === currentUser?.email);
@@ -107,7 +106,7 @@ export default function IncidentReport() {
         if (franchise?.owner_email) forwardedTo.push(franchise.owner_email);
       }
 
-      const record = await base44.entities.IncidentReport.create({
+      const record = await pollee.entities.IncidentReport.create({
         reporter_email: currentUser.email,
         reporter_name: currentUser.full_name || currentUser.email,
         target_levels: targetLevels,
@@ -123,7 +122,7 @@ export default function IncidentReport() {
       // external addresses.
       const subject = `[Pollee Incident Report] ${PRIORITY_META[priority].label} priority — ${LEVEL_META[targetLevels[0]]?.label || 'General'}`;
       try {
-        await base44.functions.invoke('send-notification-email', {
+        await pollee.functions.invoke('send-notification-email', {
           recipients: forwardedTo,
           subject,
           message: description,
@@ -149,7 +148,7 @@ export default function IncidentReport() {
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status, resolution_notes }) => {
-      await base44.entities.IncidentReport.update(id, { status, resolution_notes });
+      await pollee.entities.IncidentReport.update(id, { status, resolution_notes });
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['incidentReports']);

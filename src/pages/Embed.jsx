@@ -1,18 +1,18 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { Shield, Vote, ExternalLink } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReadOnlyPollCard from '@/components/polls/ReadOnlyPollCard';
 
-const APP_URL = 'https://pollee-app.base44.app';
+const APP_URL = window.location.origin;
 
 export default function Embed() {
   const { t } = useTranslation();
   const { data: polls = [], isLoading } = useQuery({
     queryKey: ['publicPolls'],
-    queryFn: () => base44.entities.Poll.list('-created_date'),
+    queryFn: () => pollee.entities.Poll.list('-created_date'),
     retry: false,
   });
 

@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Globe, Check } from 'lucide-react';
 import { changeLanguage, LANGUAGES } from '@/i18n';
-import { base44 } from '@/api/base44Client';
+import { pollee } from '@/api/client';
 import { useAuth } from '@/lib/AuthContext';
 
 const LANGUAGE_LABELS = {
@@ -41,7 +41,7 @@ export default function LanguageSwitcher() {
     changeLanguage(code);
     setOpen(false);
     if (user) {
-      base44.auth.updateMe({ language: code }).catch(() => {});
+      pollee.auth.updateMe({ language: code }).catch(() => {});
     }
   };
 

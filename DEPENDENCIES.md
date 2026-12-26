@@ -1,3 +1,5 @@
+> Describes the earlier Base44 version. See README.md for the current architecture.
+
 # Pollee Inc — Configuration Dependencies
 
 This document outlines every dependency in the current configuration of the Pollee Inc application: the runtime/platform stack, frontend libraries, backend functions and the external services/secrets they rely on, the data model and its entity relationships, built-in integrations, app connectors, and theme infrastructure.
