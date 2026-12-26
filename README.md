@@ -64,6 +64,17 @@ Emails are printed in the server's terminal until `SMTP_URL` is set. `npm test` 
 Copy `.env.example`, fill it in with `npm run node:keys`, then `npm run build` and `npm start`, or use the `Dockerfile`.
 Register in the app, then run `npm run make-admin -- you@example.org`.
 
+### Move the data out of Base44
+
+1. Export every table as CSV, plus App Users, into one folder. Name each file after its table: `Poll.csv`, `Vote.csv`,
+   `User.csv`. Do not open or re-save them in a spreadsheet, which can damage IDs and dates.
+2. Set `DATABASE_URL` and the four secrets to those of the new, empty Pollee.
+3. `npm run import -- path/to/folder` checks everything and saves nothing.
+4. `npm run import -- path/to/folder --apply` does it, all or nothing. Then delete the CSV files.
+
+It shows counts, never how anyone voted. Passwords, uploaded files and bank details do not come across. Members choose a new
+password with "Forgot password".
+
 ### Optional services
 
 Each is off until its settings are filled in. The app hides what is not set up.

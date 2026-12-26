@@ -22,6 +22,40 @@ async function ledgerWriter(db, pollId) {
   } };
 }
 
+// Files one member's vote, with any they carry, as ballots and as a signed entry that other
+// nodes can copy and recount. The import uses it too, so old votes meet the same rules.
+// The caller holds the poll's lock.
+export async function fileSubmission(db, poll, { user, index, delegators, at = new Date(), imported = false }) {
+  const pollId = poll.id;
+  const option = String(poll.data.options[index].id);
+  const { head, append } = await ledgerWriter(db, pollId);
+  if (head?.body.type === 'close') fail(400, 'This poll is closed and its result has been published');
+  if (!head) await append({ ...opening(poll), ...(imported ? { imported: true } : {}) });
+
+  const me = voterKey(pollId, user.id);
+  const previous = (await db.query('select 1 from ballots where poll_id = $1 and voter_key = $2 limit 1', [pollId, me])).rowCount > 0;
+  const changing = (await db.query('select 1 from ballots where poll_id = $1 and voter_key = $2 and not superseded', [pollId, me])).rowCount > 0;
+
+  // Withdraw this member's own ballot and any they cast for others, then file the new set.
+  await db.query('update ballots set superseded = true where poll_id = $1 and not superseded and (voter_key = $2 or cast_by_key = $2)', [pollId, me]);
+  const castId = randomUUID();
+  const file = (key, delegated, supporter, change) => db.query(
+    `insert into ballots (poll_id, voter_key, cast_by_key, cast_id, option_id, account_binding, via_delegation, is_change, infomarian_id, cast_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9, date_trunc('hour', $10::timestamptz))
+     on conflict (poll_id, voter_key) where not superseded do nothing`,
+    [pollId, key, me, castId, option, BINDINGS[index], delegated, change, supporter || null, at]);
+  await file(me, false, user.profile.infomarian_id, changing);
+
+  // Someone who voted for themselves, or through another delegate, keeps that vote.
+  const carriedKeys = [];
+  for (const person of delegators) {
+    const key = voterKey(pollId, person.id);
+    if ((await file(key, true, person.profile.infomarian_id, false)).rowCount) carriedKeys.push(key);
+  }
+  await append({ type: 'cast', voter: me, option, carried: carriedKeys.sort(), at: `${at.toISOString().slice(0, 13)}:00Z` });
+  return { previous, changing, carried: carriedKeys.length };
+}
+
 export async function castVote(user, { poll_id: pollId, poll_item_id: optionId, delegation_ids: delegationIds = [] }) {
   if (!canVote(user)) fail(403, 'Voting is open to confirmed members aged 18 or over');
   if (!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(pollId || '')) fail(404, 'Poll not found');
@@ -45,36 +79,9 @@ export async function castVote(user, { poll_id: pollId, poll_item_id: optionId, 
           and d.data->>'status' = 'verified' and (d.data->>'delegation_type' = 'open' or d.data->>'poll_id' = $3)
           and u.id::text <> $2`, [ids, user.id, pollId]);
 
-    const me = voterKey(pollId, user.id);
-    const previous = (await db.query('select 1 from ballots where poll_id = $1 and voter_key = $2 limit 1', [pollId, me])).rowCount > 0;
-    const changing = (await db.query('select 1 from ballots where poll_id = $1 and voter_key = $2 and not superseded', [pollId, me])).rowCount > 0;
-
-    // Withdraw this member's own ballot and any they cast for others, then file the new set.
-    await db.query('update ballots set superseded = true where poll_id = $1 and not superseded and (voter_key = $2 or cast_by_key = $2)', [pollId, me]);
-    const castId = randomUUID();
-    const file = (key, delegated, supporter, change) => db.query(
-      `insert into ballots (poll_id, voter_key, cast_by_key, cast_id, option_id, account_binding, via_delegation, is_change, infomarian_id, cast_at)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9, date_trunc('hour', now()))
-       on conflict (poll_id, voter_key) where not superseded do nothing`,
-      [pollId, key, me, castId, options[index].id, BINDINGS[index], delegated, change, supporter || null]);
-    await file(me, false, user.profile.infomarian_id, changing);
-
-    // Someone who voted for themselves, or through another delegate, keeps that vote.
-    const carriedKeys = [];
-    for (const person of delegators) {
-      if (!canVote(person)) continue;
-      const key = voterKey(pollId, person.id);
-      if ((await file(key, true, person.profile.infomarian_id, false)).rowCount) carriedKeys.push(key);
-    }
-
-    // The same submission, as a signed entry that other nodes can copy and recount.
-    const { head, append } = await ledgerWriter(db, pollId);
-    if (head?.body.type === 'close') fail(400, 'This poll is closed and its result has been published');
-    if (!head) await append(opening(poll));
-    await append({ type: 'cast', voter: me, option: String(options[index].id), carried: carriedKeys.sort(), at: `${new Date().toISOString().slice(0, 13)}:00Z` });
-
+    const { previous, changing, carried } = await fileSubmission(db, poll, { user, index, delegators: delegators.filter(canVote) });
     if (!previous) await addReputation(db, user.id, 5, 'verified_votes');
-    return { is_vote_change: changing, delegated_votes_count: 1 + carriedKeys.length, delegations_not_carried: ids.length - carriedKeys.length };
+    return { is_vote_change: changing, delegated_votes_count: 1 + carried, delegations_not_carried: ids.length - carried };
   });
 }
 
