@@ -21,7 +21,16 @@ export async function listPeers() {
 async function rememberPeer({ public_key: key, url, name = '' }) {
   if (!key || key === ME() || !/^https?:\/\/[^\s]+$/i.test(url || '')) return;
   await query(`insert into peers (public_key, url, name, last_seen) values ($1, $2, $3, now())
-    on conflict (public_key) do update set url = excluded.url, name = excluded.name, last_seen = now()`, [key, url.replace(/\/$/, ''), String(name).slice(0, 100)]);
+    on conflict (public_key) do update set url = excluded.url, name = excluded.name, last_seen = now(), fails = 0`, [key, url.replace(/\/$/, ''), String(name).slice(0, 100)]);
+}
+const markFailed = (url) => query('update peers set fails = fails + 1 where url = $1', [url.replace(/\/$/, '')]);
+
+// Accept another node announcing itself (gossip push). Rejected unless the descriptor is signed
+// by the key it names, so a node cannot register a URL under a key it does not hold.
+export async function ingestDescriptor(desc) {
+  const body = await readDescriptor(desc).catch(() => fail(400, 'Invalid node descriptor'));
+  if (body.public_key !== ME()) await rememberPeer(body);
+  return { ok: true };
 }
 
 // Sealed poll records this node can serve: our own closed polls, and everything we have mirrored.
@@ -121,24 +130,69 @@ export async function attestOwn() {
   return attested;
 }
 
-const peerUrls = async () => [...new Set([...config.peers, ...(await query('select url from peers')).rows.map((r) => r.url)].map((u) => u.replace(/\/$/, '')).filter((u) => u !== config.publicUrl))];
+// Known peers, healthiest first (fewest recent failures), with the seed peers always included.
+const peerUrls = async () => {
+  const known = (await query('select url from peers order by fails asc, last_seen desc nulls last')).rows.map((r) => r.url);
+  return [...new Set([...config.peers, ...known].map((u) => u.replace(/\/$/, '')).filter((u) => u !== config.publicUrl))];
+};
+
+// A sealed record we can serve without reaching anyone: a mirror, or our own closed poll.
+async function localLedger(pollId) {
+  const m = await one('select origin, entries from mirrors where poll_id = $1 limit 1', [pollId]);
+  if (m) return { public_key: m.origin, entries: m.entries };
+  const rows = (await query('select body, hash, signature from ledger where poll_id = $1 order by n', [pollId])).rows;
+  return rows.length && rows.at(-1).body.type === 'close' ? { public_key: ME(), entries: rows } : null;
+}
+
+// Failover read: return a verified sealed record for a poll from the first source that has one —
+// our own copy, then each known node in health order. The record is re-checked before it is
+// returned, so a dead or tampering node is simply skipped. This is how a closed poll's result
+// survives any one node, including its origin, going down.
+export async function resolveLedger({ pollId, fetchImpl = fetch, urls } = {}) {
+  if (!UUID.test(pollId || '')) fail(404, 'Poll not found');
+  const accept = async (origin, entries) => {
+    const result = await verifyLedger(entries, origin, pollId).catch(() => null);
+    return result?.closed ? { public_key: origin, entries, result } : null;
+  };
+  const local = await localLedger(pollId);
+  const mine = local && await accept(local.public_key, local.entries);
+  if (mine) return { ...mine, source: 'local' };
+  for (const base of urls || await peerUrls()) {
+    try {
+      const res = await fetchImpl(`${base}/api/ledger/${pollId}`, { signal: AbortSignal.timeout(20000) });
+      const led = res.ok ? await res.json() : null;
+      const ok = led?.entries && await accept(led.public_key, led.entries);
+      if (ok) return { ...ok, source: base };
+    } catch { /* try the next node */ }
+  }
+  fail(404, 'No reachable node has a verified record for this poll');
+}
 
 // One pass over every known peer: learn who they know, pull records we are missing, check and
 // mirror them, and collect their attestations. Pure HTTP reads; nothing here is trusted until
 // a signature or a ledger checks out. `fetchImpl` is injectable for testing.
 export async function syncOnce({ fetchImpl = fetch, peers } = {}) {
   await attestOwn().catch((error) => console.error('self-attest failed:', error.message));
-  const summary = { peers: 0, mirrored: 0, attestations: 0, errors: [] };
-  const get = async (base, path) => {
-    const res = await fetchImpl(`${base}${path}`, { signal: AbortSignal.timeout(20000) });
+  const summary = { peers: 0, mirrored: 0, attestations: 0, announced: 0, errors: [] };
+  const call = async (method, base, path, bodyObj) => {
+    const res = await fetchImpl(`${base}${path}`, {
+      method, signal: AbortSignal.timeout(20000),
+      ...(bodyObj ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(bodyObj) } : {}),
+    });
     if (!res.ok) throw new Error(`${path} -> ${res.status}`);
-    return res.json();
+    return res.json().catch(() => ({}));
   };
+  const get = (base, path) => call('GET', base, path);
   const have = new Map((await query('select poll_id, origin, head from mirrors')).rows.map((r) => [`${r.poll_id}|${r.origin}`, r.head]));
+  const me = await descriptor();
+  // Gossip: a bounded batch of what we hold, to spread results and agreement across the network.
+  const toShare = (await query('select body, signature from attestations order by at desc limit 200')).rows.map((r) => ({ body: r.body, signature: r.signature }));
   for (const base of peers || await peerUrls()) {
     try {
       await rememberPeer({ ...(await get(base, '/api/node')), url: base });
       summary.peers++;
+      // Tell this peer we exist, and pass on everyone we know, so the network discovers itself.
+      if (await call('POST', base, '/api/net/peers', me).then(() => true, () => false)) summary.announced++;
       for (const hint of await get(base, '/api/net/peers').catch(() => [])) await rememberPeer(hint).catch(() => {});
       for (const p of await get(base, '/api/net/polls').catch(() => [])) {
         if (!UUID.test(p.poll || '') || p.origin === ME() || have.get(`${p.poll}|${p.origin}`) === p.head) continue;
@@ -146,7 +200,8 @@ export async function syncOnce({ fetchImpl = fetch, peers } = {}) {
         if (led?.entries && await ingestLedger(p.poll, led.public_key, led.entries).then(() => true, () => false)) summary.mirrored++;
       }
       for (const att of await get(base, '/api/net/attestations').catch(() => [])) if (await storeAttestation(att).then(() => true, () => false)) summary.attestations++;
-    } catch (error) { summary.errors.push(`${base}: ${error.message}`); }
+      for (const att of toShare) await call('POST', base, '/api/net/attestations', att).catch(() => {});
+    } catch (error) { summary.errors.push(`${base}: ${error.message}`); await markFailed(base).catch(() => {}); }
   }
   return summary;
 }

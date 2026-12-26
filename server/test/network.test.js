@@ -133,3 +133,52 @@ test('a closed poll self-attests on first view and counts independent checks', a
   ag = (await req('GET', `/net/agreement/${poll.id}`)).data;
   assert.deepEqual([ag.agreed, ag.nodes, ag.independent], [true, 2, 1]);
 });
+
+test('gossip: a node announces itself and is remembered; a forged descriptor is refused', async () => {
+  const other = await createNodeKeys();
+  const { makeDescriptor } = await import('../../core/network.js');
+  const desc = await makeDescriptor(other, { url: 'http://peer.example', name: 'Peer' });
+  assert.equal((await req('POST', '/net/peers', desc)).status, 200);
+  assert.equal((await one('select name from peers where public_key = $1', [other.publicKey])).name, 'Peer');
+  const forged = { body: { ...desc.body, url: 'http://evil.example' }, signature: desc.signature };
+  assert.equal((await req('POST', '/net/peers', forged)).status, 400);
+  assert.equal((await one('select url from peers where public_key = $1', [other.publicKey])).url, 'http://peer.example');
+});
+
+test('failover read: skips a dead node, then a tampering node, and returns a good record', async () => {
+  const origin = await createNodeKeys();
+  const poll = uuid(7);
+  const entries = await sealedLedger(origin, poll, ['1', '2', '1']);
+  const tampered = structuredClone(entries); tampered[1].signature = tampered[2].signature;
+
+  const fetchImpl = async (url) => {
+    if (url.startsWith('http://dead')) throw new Error('connection refused');
+    if (url.startsWith('http://liar')) return { ok: true, status: 200, json: async () => ({ public_key: origin.publicKey, entries: tampered }) };
+    if (url.startsWith('http://good')) return { ok: true, status: 200, json: async () => ({ public_key: origin.publicKey, entries }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const got = await network.resolveLedger({ pollId: poll, fetchImpl, urls: ['http://dead', 'http://liar', 'http://good'] });
+  assert.deepEqual([got.source, got.result.total, got.result.options], ['http://good', 3, { 1: 2, 2: 1, rts: 0 }]);
+  await assert.rejects(network.resolveLedger({ pollId: poll, fetchImpl, urls: ['http://dead', 'http://liar'] }), /No reachable node/);
+});
+
+test('failover read: serves our own mirror with no peer reachable at all', async () => {
+  const origin = await createNodeKeys();
+  const poll = uuid(8);
+  const entries = await sealedLedger(origin, poll, ['1']);
+  await network.syncOnce({ fetchImpl: fakePeer({ keys: origin, polls: [{ poll, entries }] }), peers: ['http://peer.example'] });
+  const down = async () => { throw new Error('everything is down'); };
+  const got = await network.resolveLedger({ pollId: poll, fetchImpl: down, urls: ['http://anything'] });
+  assert.deepEqual([got.source, got.result.total], ['local', 1]);
+});
+
+test('an unreachable peer is marked failed and sorts last', async () => {
+  await query(`insert into peers (public_key, url, name) values ('k1', 'http://up.example', 'Up'), ('k2', 'http://down.example', 'Down')`);
+  const fetchImpl = async (url) => {
+    if (url.startsWith('http://down')) throw new Error('refused');
+    return { ok: true, status: 200, json: async () => (url.endsWith('/api/node') ? { public_key: 'k1', url: 'http://up.example', name: 'Up' } : []) };
+  };
+  await network.syncOnce({ fetchImpl, peers: ['http://up.example', 'http://down.example'] });
+  assert.ok((await one(`select fails from peers where url = 'http://down.example'`)).fails >= 1);
+  assert.equal((await one(`select fails from peers where url = 'http://up.example'`)).fails, 0);
+});

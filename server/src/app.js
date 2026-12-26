@@ -117,6 +117,7 @@ app.get('/api/net/peers', async (c) => c.json(await network.listPeers()));
 app.get('/api/net/polls', async (c) => c.json(await network.servablePolls()));
 app.get('/api/net/attestations', async (c) => c.json(await network.listAttestations(c.req.query('poll'))));
 app.post('/api/net/attestations', async (c) => c.json(await network.ingestAttestation(await body(c))));
+app.post('/api/net/peers', async (c) => c.json(await network.ingestDescriptor(await body(c))));
 app.get('/api/net/agreement/:poll', async (c) => c.json(await network.agreementFor(c.req.param('poll'))));
 app.get('/api/ledger/:poll', async (c) => c.json(await network.serveLedger(votes.pollLedger, c.get('user'), c.req.param('poll'))));
 
